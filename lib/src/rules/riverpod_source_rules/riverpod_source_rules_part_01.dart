@@ -370,11 +370,13 @@ final List<ScannerRule> _riverpodSourceRulesPart1 = [
     code: const LintCode(
       'riverpod_feature_notifier_keepalive',
       'Feature notifiers should use keepAlive.',
-      correctionMessage: 'Change @riverpod to @Riverpod(keepAlive: true), or add an autoDispose rationale comment.',
+      correctionMessage:
+          'Change @riverpod to @Riverpod(keepAlive: true). A provider that must not stay alive '
+          'says so in its form, for example a family with a timed cache.',
       severity: DiagnosticSeverity.ERROR,
     ),
     description:
-        'Flags non-family feature presentation notifiers that auto-dispose without rationale.',
+        'Flags non-family feature presentation notifiers that auto-dispose.',
     scan: (reporter, context) {
       if (!_isFeaturePresentationNotifierPath(context)) return;
 
@@ -383,7 +385,6 @@ final List<ScannerRule> _riverpodSourceRulesPart1 = [
         if (!definition.className.endsWith('Notifier')) continue;
         if (definition.keepAlive || definition.hasParameters) continue;
         if (_registersDisposeCleanup(context, definition)) continue;
-        if (_hasAutoDisposeRationale(context, definition.annotationLine)) continue;
         reporter.report(context, definition.annotationLine, 0);
       }
     },

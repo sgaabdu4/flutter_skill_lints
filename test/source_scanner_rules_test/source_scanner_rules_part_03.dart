@@ -729,7 +729,7 @@ final class _RiverpodFeatureNotifierKeepaliveTest extends _RiverpodRuleTest {
           'test_allowsFamilyFeatureNotifier': (t) => t._allowsFamilyFeatureNotifier(),
           'test_allowsComputedFunctionProviderInNotifierFile': (t) =>
               t._allowsComputedFunctionProviderInNotifierFile(),
-          'test_allowsDocumentedEphemeralNotifier': (t) => t._allowsDocumentedEphemeralNotifier(),
+          'test_reportsCommentedEphemeralNotifier': (t) => t._reportsCommentedEphemeralNotifier(),
           'test_allowsLifecycleCleanupNotifier': (t) => t._allowsLifecycleCleanupNotifier(),
           'test_allowsNotifierOutsideFeaturePresentationNotifiers': (t) =>
               t._allowsNotifierOutsideFeaturePresentationNotifiers(),
@@ -807,8 +807,8 @@ Object historyCalendarSessions(Ref ref) => Object();
 ''', path: path);
   }
 
-  Future<void> _allowsDocumentedEphemeralNotifier() async {
-    await assertAllows(r'''
+  Future<void> _reportsCommentedEphemeralNotifier() async {
+    final analyzedSource = _analyzedSource(r'''
 const riverpod = Object();
 
 // autoDispose: route-local draft should reset when the editor closes.
@@ -816,7 +816,11 @@ const riverpod = Object();
 class ItemDraftNotifier {
   Object build() => Object();
 }
-''', path: '$testPackageLibPath/features/items/presentation/notifiers/item_draft_notifier.dart');
+''', addIgnorePrefix: addIgnorePrefix);
+    final file = '$testPackageLibPath/features/items/presentation/notifiers/item_draft_notifier.dart';
+
+    newFile(file, analyzedSource);
+    await assertDiagnosticsInFile(file, [compatLint(analyzedSource, '@riverpod\nclass', ruleName)]);
   }
 
   Future<void> _allowsLifecycleCleanupNotifier() async {

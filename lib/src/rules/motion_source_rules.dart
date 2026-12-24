@@ -12,15 +12,26 @@ final List<ScannerRule> motionSourceRules = [
     code: const LintCode(
       'android_zoom_transition',
       'ZoomPageTransitionsBuilder turns predictive back off on Android.',
-      correctionMessage: 'Remove the Android entry, or use PredictiveBackPageTransitionsBuilder.',
+      correctionMessage:
+          'Map TargetPlatform.android to PredictiveBackPageTransitionsBuilder(), or drop the whole '
+          'pageTransitionsTheme.',
       severity: DiagnosticSeverity.ERROR,
     ),
-    description: 'Flags TargetPlatform.android mapped to ZoomPageTransitionsBuilder.',
+    description:
+        'Flags TargetPlatform.android mapped to ZoomPageTransitionsBuilder, and a literal '
+        'PageTransitionsTheme builders map without an Android entry.',
     scan: (reporter, context) {
       if (context.isTestFile) return;
       for (final entry in allNodes(context.unit).whereType<MapLiteralEntry>()) {
         if (_isAndroid(entry.key) && _isZoomBuilder(entry.value)) {
           reporter.reportOffset(context, entry.offset);
+        }
+      }
+      for (final theme in constructionsIn(context.unit)) {
+        if (flutterClassName(theme) != 'PageTransitionsTheme') continue;
+        final builders = argumentOf(theme, 'builders');
+        if (builders is SetOrMapLiteral && _leavesOutAndroid(builders)) {
+          reporter.reportOffset(context, builders.offset);
         }
       }
     },
@@ -105,16 +116,27 @@ bool _readsMotionSetting(CompilationUnit unit) =>
         .whereType<SimpleIdentifier>()
         .any((node) => _motionSettingName.hasMatch(node.name));
 
-bool _isAndroid(Expression key) {
+/// Android falls back to the zoom transition when a builders map leaves it out.
+bool _leavesOutAndroid(SetOrMapLiteral builders) {
+  final platforms = [
+    for (final element in builders.elements)
+      element is MapLiteralEntry ? _platformName(element.key) : null,
+  ];
+  return platforms.isNotEmpty && !platforms.contains(null) && !platforms.contains('android');
+}
+
+bool _isAndroid(Expression key) => _platformName(key) == 'android';
+
+String? _platformName(Expression key) {
   final element = switch (key) {
     PrefixedIdentifier(:final identifier) => identifier.element,
     PropertyAccess(:final propertyName) => propertyName.element,
     DotShorthandPropertyAccess(:final propertyName) => propertyName.element,
     _ => null,
   };
-  return element?.name == 'android' &&
-      element?.enclosingElement?.name == 'TargetPlatform' &&
-      isFlutterElement(element);
+  return element?.enclosingElement?.name == 'TargetPlatform' && isFlutterElement(element)
+      ? element?.name
+      : null;
 }
 
 bool _isZoomBuilder(Expression value) =>

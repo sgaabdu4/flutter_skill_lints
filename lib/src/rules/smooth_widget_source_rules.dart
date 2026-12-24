@@ -144,9 +144,29 @@ Iterable<AstNode> _pushedNoTransitionPages(CompilationUnit unit) {
   return [
     for (final page in constructionsIn(unit))
       if (goRouterClassName(page) == 'NoTransitionPage' &&
+          !_isPickedByCondition(page.node) &&
           (_isOnSubRoute(page.node) || _isOnPushedRouteClass(page.node, pushed)))
         page.node,
   ];
+}
+
+/// A page chosen at run time, such as one for a wide screen, is not a fixed pushed page.
+bool _isPickedByCondition(AstNode page) {
+  for (final ancestor in ancestorsOf(page)) {
+    if (ancestor is ConditionalExpression ||
+        ancestor is IfStatement ||
+        ancestor is SwitchExpression ||
+        ancestor is SwitchStatement) {
+      return true;
+    }
+    if (ancestor is FunctionBody) {
+      final returns = allNodes(ancestor)
+          .whereType<ReturnStatement>()
+          .where((it) => it.thisOrAncestorOfType<FunctionBody>() == ancestor);
+      return returns.length > 1;
+    }
+  }
+  return false;
 }
 
 bool _isOnSubRoute(AstNode page) {
@@ -302,10 +322,29 @@ Iterable<AstNode> _iconOnlyFoldHeaders(CompilationUnit unit) => [
   for (final button in constructionsIn(unit))
     if (flutterClassName(button) == 'IconButton' &&
         _togglesFoldFlag(unit, argumentOf(button, 'onPressed')) &&
+        !_namesFullScreen(button) &&
         _sitsInTitleRow(button.node) &&
         !_isCovered(button.node))
       button.node,
 ];
+
+final _fullScreenName = RegExp('full[ _]?screen|open_?in_?full|zoom', caseSensitive: false);
+
+/// A control named for full screen or zoom opens a view; it does not fold a section.
+bool _namesFullScreen(Construction button) {
+  final names = [
+    argumentOf(button, 'tooltip'),
+    argumentOf(button, 'icon'),
+    for (final ancestor in ancestorsOf(button.node))
+      if (constructionOf(ancestor) case final wrapper?)
+        switch (flutterClassName(wrapper)) {
+          'Tooltip' => argumentOf(wrapper, 'message'),
+          'Semantics' => argumentOf(wrapper, 'label'),
+          _ => null,
+        },
+  ];
+  return names.nonNulls.any((name) => _fullScreenName.hasMatch(name.toSource()));
+}
 
 bool _togglesFoldFlag(CompilationUnit unit, Expression? callback) {
   final body = switch (callback) {

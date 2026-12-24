@@ -192,6 +192,45 @@ class Home extends GoRouteData {
   Page<void> buildPage(BuildContext c, Object s) => const NoTransitionPage(child: Text('h'));
 }'''),
   Row('allows a route it cannot place', _push),
+  Row('allows a page picked by a condition', '''
+GoRoute a(bool wide) => GoRoute(path: '/', routes: [
+  GoRoute(
+    path: 'a',
+    pageBuilder: (c, s) =>
+        wide ? const NoTransitionPage(child: Text('a')) : const CustomTransitionPage(),
+  ),
+  GoRoute(path: 'b', pageBuilder: (c, s) {
+    if (wide) return const NoTransitionPage(child: Text('b'));
+    return const CustomTransitionPage();
+  }),
+  GoRoute(path: 'c', pageBuilder: (c, s) {
+    if (!wide) return const CustomTransitionPage();
+    return const NoTransitionPage(child: Text('c'));
+  }),
+  GoRoute(
+    path: 'd',
+    pageBuilder: (c, s) => switch (wide) {
+      true => const NoTransitionPage(child: Text('d')),
+      false => const CustomTransitionPage(),
+    },
+  ),
+  GoRoute(path: 'e', pageBuilder: (c, s) {
+    switch (wide) {
+      case true:
+        return const NoTransitionPage(child: Text('e'));
+      case false:
+        return const CustomTransitionPage();
+    }
+  }),
+]);'''),
+  Row(
+    'reports a sub route listed under a condition',
+    '''
+GoRoute a(bool wide) => GoRoute(path: '/', routes: [
+  if (wide) GoRoute(path: 'd', pageBuilder: (c, s) => const NoTransitionPage(child: Text('d'))),
+]);''',
+    reports: ['NoTransitionPage'],
+  ),
 ];
 
 const _hero = [
@@ -316,6 +355,29 @@ class A extends StatelessWidget {
   Text('Title'),
   IconButton(onPressed: () => setState(() => _muted = !_muted), icon: Icon(Icons.expandMore)),
 ])'''),
+  ),
+  Row(
+    'allows a full screen tooltip',
+    _foldState("""Row(children: [
+  Text('Title'),
+  IconButton(onPressed: _toggle, tooltip: 'Full screen', icon: Text('v')),
+])"""),
+  ),
+  Row(
+    'allows a full screen icon',
+    _foldState(
+      "Row(children: [Text('Title'), IconButton(onPressed: _toggle, icon: Icon(Icons.fullscreen))])",
+    ),
+  ),
+  Row(
+    'allows an open in full icon',
+    _foldState(
+      "Row(children: [Text('Title'), IconButton(onPressed: _toggle, icon: Icon(Icons.open_in_full))])",
+    ),
+  ),
+  Row(
+    'allows a zoom label around the button',
+    _foldState("Row(children: [Text('Title'), Semantics(label: 'Zoom chart', child: $_button)])"),
   ),
   Row('allows a row with no title', _foldState('Row(children: [$_button])')),
   Row(

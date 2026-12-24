@@ -129,6 +129,7 @@ sealed class AsyncValue<T> {
   const AsyncValue();
   bool get isLoading => false;
   bool get isReloading => false;
+  bool get isRefreshing => false;
   bool get hasValue => false;
   bool get hasError => false;
   T? get value => null;

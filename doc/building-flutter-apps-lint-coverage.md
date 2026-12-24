@@ -44,15 +44,18 @@ not reported. Test files and generated files are skipped. `Timer`,
 `async_value_loader_before_value` reports at error severity. A reload keeps the
 old value in an `AsyncLoading`, so a loader chosen first hides it. It reads a
 `switch` on a resolved Riverpod `AsyncValue`: an arm for `AsyncLoading()`,
-`isLoading: true` or a guard on `isLoading` that shows a loader, before an arm
-with `AsyncValue(hasValue: true)` or `AsyncValue(:final value?)` (or the same
-on `AsyncLoading`). `AsyncData` does not count, because it never matches a
-reload. It also reports `if (x.isLoading) return <loader>` when neither the
-condition nor an earlier `if` of the same function tests the value. A loader is
-a Flutter widget whose class name holds `Loader`, `Loading`, `Skeleton`,
-`Shimmer`, `Spinner` or `ProgressIndicator`, also inside single-child wrappers.
-`.when(` is left to `async_value_switch_over_when`, which reports every call.
-Not reported: a loader built by a helper method, a `_` arm with no
+`isLoading: true` or a guard on `isLoading` that shows a loader, before a value
+arm. A value arm is `AsyncValue(hasValue: true)`, a `value` pattern that rejects
+`null` (`value?`, `!= null` or a non-nullable type), or `_ when x.hasValue`; the
+same patterns count on `AsyncLoading`. `AsyncData` does not count, because it
+never matches a reload. It also reports `if (x.isLoading) return <loader>` when
+neither the condition nor an earlier `if` of the same function tests the value,
+directly or through a local. A condition with `!x.isReloading` and
+`!x.isRefreshing` covers only the first load and passes. A loader is a Flutter
+widget whose class name holds `Loader`, `Loading`, `Skeleton`, `Shimmer`,
+`Spinner` or `ProgressIndicator`, also inside single-child wrappers. `.when(` is
+left to `async_value_switch_over_when`, which reports every call. Test files are
+skipped. Not reported: a loader built by a helper method, a `_` arm with no
 `AsyncLoading` arm, a ternary or collection `if` on `isLoading`, a copy of
 `isLoading` in a local, and a switch on a record of async values.
 

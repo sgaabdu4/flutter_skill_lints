@@ -157,7 +157,7 @@ final class _AvoidIncorrectUriTest extends AnalysisRuleTest {
     super.setUp();
     newFile('$testPackageLibPath/src/a.dart', 'class A {}\n');
     newFile('$testPackageLibPath/src/b.dart', 'class B {}\n');
-    newFile('$testPackageLibPath/src/part.dart', 'part of app;\n');
+    newFile('$testPackageLibPath/src/part.dart', "part of '../test.dart';\n");
   }
 
   Future<void> _backslashImportUriLint() async {

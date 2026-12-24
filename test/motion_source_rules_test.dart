@@ -34,8 +34,29 @@ const t = PageTransitionsTheme(builders: {
 });'''),
   Row('allows zoom on other platforms', '''
 const t = PageTransitionsTheme(builders: {
+  TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
   TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
 });'''),
+  Row(
+    'reports a builders map with no Android entry',
+    '''
+const t = PageTransitionsTheme(builders: {
+  TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
+});''',
+    reports: ['{'],
+  ),
+  Row('allows a builders map it cannot read', '''
+const t = PageTransitionsTheme(builders: {});
+PageTransitionsTheme a(Map<TargetPlatform, PageTransitionsBuilder> more, TargetPlatform p) =>
+    PageTransitionsTheme(builders: {...more, TargetPlatform.iOS: ZoomPageTransitionsBuilder()});
+PageTransitionsTheme b(TargetPlatform p) =>
+    PageTransitionsTheme(builders: {p: PredictiveBackPageTransitionsBuilder()});
+PageTransitionsTheme c() => PageTransitionsTheme(builders: {
+  for (final p in TargetPlatform.values) p: PredictiveBackPageTransitionsBuilder(),
+});
+const d = <TargetPlatform, PageTransitionsBuilder>{
+  TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
+};'''),
 ];
 
 String _switch(String child) =>

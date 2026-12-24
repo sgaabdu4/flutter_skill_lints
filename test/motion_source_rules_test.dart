@@ -1,6 +1,6 @@
 import 'package:flutter_skill_lints/src/rules/motion_source_rules.dart';
 
-import 'support/motion_rule_test.dart';
+import 'support/motion_rule.dart';
 
 void main() {
   motionRuleSuite(motionSourceRules, {

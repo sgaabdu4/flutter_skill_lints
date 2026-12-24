@@ -35,12 +35,12 @@ Future<Map<String, Object?>> judge(
           ],
         ),
     ];
-    // Every refusal comes before the first library is analyzed.
+    // An unresolved package or config refuses before the first library is analyzed.
     for (final (context, paths) in work) {
       requireResolved(context.contextRoot, paths);
     }
     for (final (context, paths) in work) {
-      final libraries = _Libraries(context.currentSession, rules, codes);
+      final libraries = _Libraries(context.currentSession, rules, codes, files);
       for (final path in paths) {
         findings.addAll(await libraries.judge(path));
       }
@@ -66,11 +66,12 @@ Future<Map<String, Object?>> judge(
 
 /// Judges each library once and keeps the findings of its files for when they are asked for.
 final class _Libraries {
-  _Libraries(this._session, this._rules, this._codes);
+  _Libraries(this._session, this._rules, this._codes, this._files);
 
   final AnalysisSession _session;
   final List<AbstractAnalysisRule> _rules;
   final Set<DiagnosticCode> _codes;
+  final Set<String> _files;
   final _judged = <String, List<_Finding>>{};
 
   Future<List<_Finding>> judge(String path) async {
@@ -88,6 +89,9 @@ final class _Libraries {
       NotLibraryButPartResult() => [await _resolvedUnit(path)],
       _ => throw StateError('cannot analyze $path'),
     };
+    for (final unit in units) {
+      if (_files.contains(unit.path)) requireTargets(unit);
+    }
     for (final (:unit, :diagnostics) in runRules(_session, units, _rules)) {
       _judged[unit.path] = _findings(unit, diagnostics);
     }

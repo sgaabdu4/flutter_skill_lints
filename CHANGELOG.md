@@ -26,8 +26,8 @@
   section, not only the icon.
 - Add a standalone command that runs the rules without a plugin host, with JSON
   in and JSON out. It exits 2 when it cannot judge, such as with no rule named or
-  with packages that do not resolve. Each GitHub release holds one compiled
-  program per platform.
+  with packages that do not resolve, an import with no target, or a missing
+  generated file. Each GitHub release holds one compiled program per platform.
 
 ## [0.16.0] - 2026-11-18
 

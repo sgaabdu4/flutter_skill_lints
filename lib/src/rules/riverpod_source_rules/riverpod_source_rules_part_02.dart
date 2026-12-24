@@ -216,7 +216,7 @@ final class _RiverpodReadsInMutationRun extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     if (node.methodName.name == 'read' &&
-        _isRiverpodLibrary(node.methodName.element?.library) &&
+        isRiverpodLibrary(node.methodName.element?.library) &&
         node.thisOrAncestorMatching(_isMutationRunCallback) != null) {
       nodes.add(node);
     }
@@ -241,8 +241,8 @@ final class _AsyncValueWhenMapCalls extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     if (_asyncValueWhenMapNames.contains(node.methodName.name) &&
-        _isRiverpodLibrary(node.methodName.element?.library) &&
-        _isRiverpodAsyncValue(node.realTarget?.staticType)) {
+        isRiverpodLibrary(node.methodName.element?.library) &&
+        isRiverpodAsyncValue(node.realTarget?.staticType)) {
       nodes.add(node);
     }
     super.visitMethodInvocation(node);
@@ -250,18 +250,6 @@ final class _AsyncValueWhenMapCalls extends RecursiveAstVisitor<void> {
 }
 
 const _asyncValueWhenMapNames = {'when', 'maybeWhen', 'whenOrNull', 'map', 'maybeMap', 'mapOrNull'};
-
-bool _isRiverpodAsyncValue(DartType? type) =>
-    type is InterfaceType &&
-    [type, ...type.allSupertypes].any(
-      (candidate) =>
-          candidate.element.name == 'AsyncValue' && _isRiverpodLibrary(candidate.element.library),
-    );
-
-bool _isRiverpodLibrary(LibraryElement? library) {
-  final uri = library?.uri.toString() ?? '';
-  return uri.startsWith('package:riverpod/') || uri.startsWith('package:flutter_riverpod/');
-}
 
 /// A sealed-union variant pattern dispatches on the whole watched value, which `select` cannot express.
 bool _isSealedVariantPattern(ObjectPattern pattern, Element? scrutinee) =>

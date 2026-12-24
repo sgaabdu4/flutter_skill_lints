@@ -32,13 +32,18 @@ bool isKeepAliveProviderExpression(Expression provider) {
   return false;
 }
 
-bool _isKeepAliveProviderVariable(TopLevelVariableElement variable) {
+/// The annotated function or class that a generated provider [variable] was built from.
+Element? providerSourceElement(TopLevelVariableElement variable) {
   final source = variable.metadata.annotations
       .map((annotation) => annotation.computeConstantValue())
       .where((value) => _isRiverpodAnnotationType(value?.type, 'ProviderFor'))
       .map((value) => value?.getField('value'))
       .firstOrNull;
-  final declaration = source?.toTypeValue()?.element ?? source?.toFunctionValue();
+  return source?.toTypeValue()?.element ?? source?.toFunctionValue();
+}
+
+bool _isKeepAliveProviderVariable(TopLevelVariableElement variable) {
+  final declaration = providerSourceElement(variable);
   if (declaration == null) return false;
   return declaration.metadata.annotations.any((annotation) {
     final value = annotation.computeConstantValue();
@@ -46,6 +51,18 @@ bool _isKeepAliveProviderVariable(TopLevelVariableElement variable) {
         value?.getField('keepAlive')?.toBoolValue() == true;
   });
 }
+
+bool isRiverpodLibrary(LibraryElement? library) {
+  final uri = library?.uri.toString() ?? '';
+  return uri.startsWith('package:riverpod/') || uri.startsWith('package:flutter_riverpod/');
+}
+
+bool isRiverpodAsyncValue(DartType? type) =>
+    type is InterfaceType &&
+    [type, ...type.allSupertypes].any(
+      (candidate) =>
+          candidate.element.name == 'AsyncValue' && isRiverpodLibrary(candidate.element.library),
+    );
 
 bool _isRiverpodAnnotationType(DartType? type, String name) {
   final element = type?.element;

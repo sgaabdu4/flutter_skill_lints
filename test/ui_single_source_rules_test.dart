@@ -27,6 +27,19 @@ void main() {
     await _run(_BaseControlsTest.new, (t) => t.ignoresControlsInTestFixtureLibFolders());
     await _run(_BaseControlsTest.new, (t) => t.reportsControlsUnderLibTestFeatureFolder());
     await _run(_BaseControlsTest.new, (t) => t.reportsCupertinoContextMenu());
+    for (final name in [
+      'design_system',
+      'acme_design_system',
+      'acme_ui_kit',
+      '"acme_ui_kit"',
+      "'acme_ui_kit'",
+      'acme_ui_kit # shared controls',
+    ]) {
+      await _run(_BaseControlsTest.new, (t) => t.allowsInsideThePackage(name));
+    }
+    for (final name in ['acme_app', 'design_system_demo', 'mydesign_system']) {
+      await _run(_BaseControlsTest.new, (t) => t.reportsInsideThePackage(name));
+    }
     await _run(_RawTokenTest.new, (t) => t.reportsRawValuesOutsideThemeFiles());
     await _run(_RawTokenTest.new, (t) => t.allowsRawValuesInThemeFiles());
     await _run(_ThemeNamedCheckoutRawTokenTest.new, (t) => t.reportsInThemeNamedCheckout());
@@ -336,6 +349,20 @@ final class _BaseControlsTest extends _UiRuleTest {
 
   Future<void> allowsInsideTheDefaultLibrary() =>
       assertClean('$testPackageLibPath/core/widgets/atoms/app_controls.dart', _controls);
+
+  Future<void> allowsInsideThePackage(String name) async {
+    newPubspecYamlFile(testPackageRootPath, 'name: $name\n');
+    await assertClean('$testPackageLibPath/src/widgets/atoms/app_controls.dart', _controls);
+  }
+
+  Future<void> reportsInsideThePackage(String name) async {
+    newPubspecYamlFile(testPackageRootPath, 'name: $name\n');
+    await assertReported(
+      '$testPackageLibPath/src/widgets/atoms/app_controls.dart',
+      ['Widget a = TextField();'],
+      from: ['TextField'],
+    );
+  }
 
   Future<void> reportsOnlyFlutterControls() async {
     await assertClean('$testPackageLibPath/features/own_search.dart', [

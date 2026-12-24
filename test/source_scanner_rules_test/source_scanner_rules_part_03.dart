@@ -465,6 +465,7 @@ final class _AsyncValueSwitchOverWhenTest extends _RiverpodRuleTest {
         parent: _SourceRuleTest._allCases,
         own: {
           'test_reportsEveryWhenAndMapHelper': (t) => t._reportsEveryWhenAndMapHelper(),
+          'test_hintPutsTheValueCaseFirst': (t) => t._hintPutsTheValueCaseFirst(),
           'test_allowsSkillSealedSwitchAndWhenData': (t) => t._allowsSkillSealedSwitchAndWhenData(),
           'test_allowsSameNamedLocalAsyncValue': (t) => t._allowsSameNamedLocalAsyncValue(),
         },
@@ -490,6 +491,14 @@ String label(AsyncValue<int> result) => result.when(
   error: (error) => 'error',
 );
 ''';
+
+  Future<void> _hintPutsTheValueCaseFirst() async {
+    expect(
+      rule.diagnosticCodes.single.correctionMessage,
+      'Use switch (value) { AsyncValue(hasValue: true, :final requireValue) => ..., '
+      'AsyncError(:final error) => ..., _ => ... }.',
+    );
+  }
 
   Future<void> _reportsEveryWhenAndMapHelper() async {
     const source = r'''

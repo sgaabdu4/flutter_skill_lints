@@ -73,6 +73,17 @@ class Offstage extends Widget {
   const Offstage({bool offstage = true, Widget? child});
 }
 
+class Visibility extends Widget {
+  const Visibility({
+    required Widget child,
+    Widget replacement = const SizedBox(),
+    bool visible = true,
+    bool maintainState = false,
+    bool maintainAnimation = false,
+  });
+  const Visibility.maintain({required Widget child, bool visible = true});
+}
+
 class IndexedStack extends Widget {
   const IndexedStack({int? index = 0, List<Widget> children = const []});
 }

@@ -458,6 +458,17 @@ bool _hasDebounceMechanism(SourceScannerContext context, ScannerClassSpan classS
   return false;
 }
 
+/// Whether `user_visible_duration_too_long` reports the literal on [lineIndex].
+bool isUserVisibleDurationTooLong(SourceScannerContext context, int lineIndex) {
+  if (!_isUserVisibleLatencyPath(context)) return false;
+  final durationMs = _durationLiteralMs(context.source.masked[lineIndex]);
+  if (durationMs == null) return false;
+  final window = _durationWindow(context, lineIndex);
+  return _userVisibleDelaySignal.hasMatch(window) &&
+      !_backgroundDurationExemption.hasMatch(window) &&
+      durationMs > _userVisibleDurationBudgetMs(window);
+}
+
 bool _isUserVisibleLatencyPath(SourceScannerContext context) {
   if (context.isTestFile) return false;
   final normalized = context.path.replaceAll('\\', '/');

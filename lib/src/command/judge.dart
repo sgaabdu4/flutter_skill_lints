@@ -42,7 +42,6 @@ Future<Map<String, Object?>> judge(
     for (final (context, paths) in work) {
       final libraries = _Libraries(context.currentSession, rules, codes);
       for (final path in paths) {
-        if (codes.isEmpty) break;
         findings.addAll(await libraries.judge(path));
       }
     }

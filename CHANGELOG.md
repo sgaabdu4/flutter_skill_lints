@@ -25,7 +25,9 @@
 - Add `fold_header_icon_only`, at error severity: the whole header opens its
   section, not only the icon.
 - Add a standalone command that runs the rules without a plugin host, with JSON
-  in and JSON out. Each GitHub release holds one compiled program per platform.
+  in and JSON out. It exits 2 when it cannot judge, such as with no rule named or
+  with packages that do not resolve. Each GitHub release holds one compiled
+  program per platform.
 
 ## [0.16.0] - 2026-11-18
 

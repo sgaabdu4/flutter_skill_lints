@@ -36,10 +36,13 @@ CommandRequest readRequest(List<int> input) {
   final sdk = json['sdk'];
   if (sdk is! String) throw const CommandRefusal('"sdk" must be a string');
 
+  final rules = json.containsKey('rules') ? _strings(json, 'rules') : const <String>[];
+  if (rules.isEmpty) throw const CommandRefusal('"rules" must name at least one rule');
+
   return CommandRequest(
     roots: ({for (final root in roots) _root(root)}.toList())..sort(),
     sdk: _sdk(sdk),
-    rules: json.containsKey('rules') ? _strings(json, 'rules').toSet() : const {},
+    rules: rules.toSet(),
   );
 }
 

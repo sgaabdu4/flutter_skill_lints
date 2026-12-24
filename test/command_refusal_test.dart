@@ -58,6 +58,15 @@ void main() {
     () => expectRefusal(jsonEncode({...request(), 'roots': <String>[]}), '"roots"'),
   );
 
+  test('refuses an empty or missing rule list', () async {
+    for (final input in [
+      jsonEncode({...request(), 'rules': <String>[]}),
+      jsonEncode(request()..remove('rules')),
+    ]) {
+      await expectRefusal(input, '"rules" must name at least one rule');
+    }
+  });
+
   test(
     'refuses an unknown rule name',
     () => expectRefusal(

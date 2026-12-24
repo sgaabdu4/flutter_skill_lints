@@ -63,21 +63,6 @@ void main() {
     expect(places(result, 'findings'), ['lib/fixture.dart:1:29']);
   });
 
-  test('judges the files and runs nothing when no rule is named', () async {
-    for (final input in [
-      commandInput([root], rules: []),
-      jsonEncode({
-        'roots': [root.path],
-        'sdk': dartSdk,
-      }),
-    ]) {
-      final result = decodeReport(await runFixtureCommand(input));
-
-      expect(result['files'], [fixturePath(root, 'lib/fixture.dart')]);
-      expect(result['findings'], isEmpty);
-    }
-  });
-
   test('lists a finding that an ignore comment would hide in both lists', () async {
     await writeFixtureFile(root, 'lib/fixture.dart', '''
 // ignore: avoid_null_bang

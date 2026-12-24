@@ -109,3 +109,104 @@ jobs:
           fi
 
           gh release create "$TAG_NAME" --verify-tag --generate-notes --latest
+
+  build-command:
+    name: Build the rule command (${{ matrix.platform }})
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read # Required to check out the sources to compile.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-latest
+            program: flutter_skill_lints
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            program: flutter_skill_lints
+          - platform: macos-arm64
+            runner: macos-15
+            program: flutter_skill_lints
+          - platform: macos-x64
+            runner: macos-15-intel
+            program: flutter_skill_lints
+          - platform: windows-x64
+            runner: windows-latest
+            program: flutter_skill_lints.exe
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
+        with:
+          sdk: stable
+
+      - name: Install the locked dependencies
+        run: dart pub get --enforce-lockfile
+
+      - name: Compile
+        shell: bash
+        env:
+          PROGRAM: ${{ matrix.program }}
+        run: |
+          mkdir out
+          dart compile exe bin/flutter_skill_lints.dart -o "out/$PROGRAM"
+
+      - name: Run the compiled program on this package
+        shell: bash
+        env:
+          PROGRAM: ${{ matrix.program }}
+        run: |
+          root="$PWD"
+          sdk="$(dirname "$(dirname "$(command -v dart)")")"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            root="$(cygpath -m "$root")"
+            sdk="$(cygpath -m "$sdk")"
+          fi
+          printf '{"roots":["%s"],"sdk":"%s","rules":["avoid_null_bang"]}' "$root" "$sdk" |
+            "out/$PROGRAM" >/dev/null
+
+      - name: Pack the program alone
+        shell: bash
+        env:
+          COPYFILE_DISABLE: "1" # Keeps macOS tar from adding attribute members.
+          PLATFORM: ${{ matrix.platform }}
+          PROGRAM: ${{ matrix.program }}
+        run: tar -czf "flutter_skill_lints-$PLATFORM.tar.gz" -C out "$PROGRAM"
+
+      - name: Keep the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: command-${{ matrix.platform }}
+          path: flutter_skill_lints-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error
+
+  release-command:
+    name: Attach the rule command to the release
+    needs: [build-command, github-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required to upload the release assets.
+    steps:
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: command-*
+          merge-multiple: true
+
+      - name: Upload the archives and their checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ github.ref_name }}
+        working-directory: dist
+        run: |
+          sha256sum -- *.tar.gz > SHA256SUMS
+          gh release upload "$TAG_NAME" ./*.tar.gz SHA256SUMS --clobber
+

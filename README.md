@@ -287,7 +287,9 @@ It takes no arguments. It reads one JSON object from stdin:
 {"roots": ["/work/app"], "sdk": "/opt/dart-sdk", "rules": ["avoid_null_bang"]}
 ```
 
-- `roots`: absolute package roots. Run `dart pub get` first.
+- `roots`: absolute package roots. Run `dart pub get` first, also in each nested
+  folder that has its own `pubspec.yaml` and Dart files, unless it is a
+  workspace member.
 - `sdk`: absolute Dart SDK folder.
 - `rules`: rule names to run. An empty or missing list runs none.
 
@@ -328,8 +330,8 @@ Exit code 0 means the run is complete, with or without findings. Exit code 2
 means that nothing was judged: stdout is empty and stderr holds one line. This
 covers bad input, an unknown rule, a root with no
 `.dart_tool/package_config.json` in it or above it, a package config that names a
-package folder that does not exist, a missing or newer Dart SDK, and a rule that
-fails.
+package folder that does not exist, a nested package that was never resolved, a
+missing or newer Dart SDK, and a rule that fails.
 
 ## Configuration
 

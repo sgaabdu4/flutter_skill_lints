@@ -133,6 +133,7 @@ const flutterStatelessWidgetChecker = TypeChecker.fromName(
 );
 const flutterStatefulWidgetChecker = TypeChecker.fromName('StatefulWidget', packageName: 'flutter');
 const flutterStateChecker = TypeChecker.fromName('State', packageName: 'flutter');
+const flutterWidgetChecker = TypeChecker.fromName('Widget', packageName: 'flutter');
 
 bool isFutureLikeType(DartType? type) {
   if (type == null) return false;

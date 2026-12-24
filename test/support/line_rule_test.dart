@@ -3,7 +3,6 @@ import 'package:flutter_skill_lints/src/rules/source_scanner_rule.dart';
 
 import 'tab_app_stub.dart';
 
-/// Rows for a scanner rule that reports from a node to the end of its line.
 abstract class LineRuleTest extends AnalysisRuleTest {
   List<ScannerRule> get rules;
   String get ruleName;
@@ -15,7 +14,6 @@ abstract class LineRuleTest extends AnalysisRuleTest {
     super.setUp();
   }
 
-  /// Each needle marks the start of one expected diagnostic, searched in order.
   Future<void> reports(String source, List<String> needles) async {
     var from = 0;
     await assertDiagnostics(source, [

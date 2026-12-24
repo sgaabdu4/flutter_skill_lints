@@ -32,7 +32,15 @@ final List<ScannerRule> asyncLoaderSourceRules = [
           IfStatement(caseClause: null) when _returnsLoaderWhileLoading(node) => node,
           _ => null,
         };
-        if (found != null) reporter.reportNode(context, found);
+        if (found == null) continue;
+        final target = switch (node) {
+          SwitchExpression(:final expression) ||
+          SwitchStatement(:final expression) => _targetOf(expression),
+          _ => null,
+        };
+        if (target == null || !_isValueHandledAround(node, target)) {
+          reporter.reportNode(context, found);
+        }
       }
     },
   ),
@@ -93,9 +101,15 @@ String? _asyncPatternName(ObjectPattern pattern) {
   return element != null && isRiverpodLibrary(element.library) ? element.name : null;
 }
 
+/// Whether [pattern] matches every state, binding parts of it at most.
 bool _isCatchAll(DartPattern pattern) => switch (pattern) {
-  WildcardPattern(type: null) => true,
-  ObjectPattern(:final fields) => fields.isEmpty && _asyncPatternName(pattern) == 'AsyncValue',
+  ObjectPattern(:final fields) =>
+    _asyncPatternName(pattern) == 'AsyncValue' && fields.every((f) => _bindsAnything(f.pattern)),
+  _ => _bindsAnything(pattern),
+};
+
+bool _bindsAnything(DartPattern pattern) => switch (pattern) {
+  WildcardPattern(type: null) || DeclaredVariablePattern(type: null) => true,
   _ => false,
 };
 
@@ -114,7 +128,19 @@ bool _isValuePattern(DartPattern pattern) {
 }
 
 bool _excludesNull(DartPattern pattern) => switch (pattern) {
-  NullCheckPattern() => true,
+  NullCheckPattern() ||
+  NullAssertPattern() ||
+  ListPattern() ||
+  MapPattern() ||
+  RecordPattern() ||
+  ObjectPattern() => true,
+  ParenthesizedPattern(pattern: final inner) => _excludesNull(inner),
+  ConstantPattern(:final expression) =>
+    expression is! NullLiteral && _isNonNullable(expression.staticType),
+  LogicalAndPattern(:final leftOperand, :final rightOperand) =>
+    _excludesNull(leftOperand) || _excludesNull(rightOperand),
+  LogicalOrPattern(:final leftOperand, :final rightOperand) =>
+    _excludesNull(leftOperand) && _excludesNull(rightOperand),
   RelationalPattern(:final operator, :final operand) =>
     operator.lexeme == '!=' && operand is NullLiteral,
   DeclaredVariablePattern(:final type) ||
@@ -146,14 +172,65 @@ bool _isConstant(DartPattern pattern, bool value) =>
     pattern.expression is BooleanLiteral &&
     (pattern.expression as BooleanLiteral).value == value;
 
-(String, String)? _member(Expression expression) => switch (expression) {
-  PrefixedIdentifier(:final prefix, :final identifier) => (prefix.toSource(), identifier.name),
-  PropertyAccess(:final realTarget, :final propertyName) => (
-    realTarget.toSource(),
-    propertyName.name,
-  ),
-  _ => null,
-};
+/// The source that [expression] stands for, seen through a pattern that binds all of it.
+String _targetOf(Expression expression) {
+  if (expression case SimpleIdentifier(:final element?)) {
+    if (_binding(expression.root, element) case (final source, null)) return source;
+  }
+  return expression.toSource();
+}
+
+/// The matched source of a pattern variable, and the field of it that the variable holds.
+(String, String?)? _binding(AstNode root, Element element) {
+  if (element is! LocalVariableElement) return null;
+  AstNode? node = collectNodes<DeclaredVariablePattern>(root)
+      .where((pattern) => pattern.declaredFragment?.element == element)
+      .firstOrNull;
+  String? field;
+  while (node != null) {
+    final parent = node.parent;
+    switch (parent) {
+      case PatternField(:final effectiveName) when field == null:
+        field = effectiveName;
+        node = parent.parent;
+      case ParenthesizedPattern() ||
+          NullCheckPattern() ||
+          NullAssertPattern() ||
+          LogicalAndPattern():
+        node = parent;
+      case PatternVariableDeclaration(:final expression):
+        return (expression.toSource(), field);
+      case GuardedPattern():
+        final matched = switch (parent.parent) {
+          SwitchExpressionCase(parent: SwitchExpression(:final expression)) ||
+          SwitchPatternCase(parent: SwitchStatement(:final expression)) ||
+          CaseClause(parent: IfStatement(:final expression)) ||
+          CaseClause(parent: IfElement(:final expression)) => expression,
+          _ => null,
+        };
+        return matched == null ? null : (matched.toSource(), field);
+      default:
+        return null;
+    }
+  }
+  return null;
+}
+
+(String, String)? _member(Expression expression) {
+  switch (expression) {
+    case PrefixedIdentifier(:final prefix, :final identifier):
+      return (_targetOf(prefix), identifier.name);
+    case PropertyAccess(:final realTarget, :final propertyName):
+      return (_targetOf(realTarget), propertyName.name);
+    case SimpleIdentifier(:final element?):
+      if (_binding(expression.root, element) case (final source, final field?)) {
+        return (source, field);
+      }
+      return null;
+    default:
+      return null;
+  }
+}
 
 const _valueMembers = {'hasValue', 'value', 'requireValue', 'valueOrNull'};
 
@@ -186,32 +263,38 @@ bool _testsValue(Expression condition, String target) =>
       return initializer != null && _testsValue(initializer, target);
     });
 
-/// Whether [guard] can pass only when [target] holds a value.
+/// Whether [guard] passes for [target] only, or always, when it holds a value.
 bool _requiresValue(Expression guard, String target) {
   final expression = guard.unParenthesized;
   return switch (expression) {
     BinaryExpression(:final leftOperand, :final operator, :final rightOperand) =>
       switch (operator.lexeme) {
-        '&&' => _requiresValue(leftOperand, target) || _requiresValue(rightOperand, target),
+        '&&' || '||' => _requiresValue(leftOperand, target) || _requiresValue(rightOperand, target),
         '!=' => rightOperand is NullLiteral && _testsValue(leftOperand, target),
         _ => false,
       },
+    _ when _member(expression) == (target, 'hasValue') => true,
     SimpleIdentifier() => switch (_localInitializer(expression)) {
       final initializer? => _requiresValue(initializer, target),
       null => false,
     },
-    _ => _member(expression) == (target, 'hasValue'),
+    _ => false,
   };
+}
+
+/// The operands of each `!`, where `!(a || b)` negates both.
+Iterable<Expression> _negated(Expression condition) sync* {
+  for (final operand in _operands(condition)) {
+    if (operand case PrefixExpression(:final operator, :final operand)
+        when operator.lexeme == '!') {
+      yield* _operands(operand);
+    }
+  }
 }
 
 /// Neither a reload nor a refresh: the first load, which has no value to hide.
 bool _isFirstLoadOnly(Expression condition, String target) {
-  final negated = {
-    for (final operand in _operands(condition))
-      if (operand case PrefixExpression(:final operator, :final operand)
-          when operator.lexeme == '!')
-        _member(operand.unParenthesized),
-  };
+  final negated = {for (final operand in _negated(condition)) _member(operand)};
   return negated.contains((target, 'isReloading')) && negated.contains((target, 'isRefreshing'));
 }
 
@@ -219,10 +302,8 @@ bool _isLoadingWithoutValueTest(Expression condition, String target) =>
     !_testsValue(condition, target) &&
     !_isFirstLoadOnly(condition, target) &&
     _operands(condition).any((operand) {
-      final member = _member(operand);
-      return member != null &&
-          member.$1 == target &&
-          (member.$2 == 'isLoading' || member.$2 == 'isReloading');
+      final source = operand.toSource();
+      return source == '$target.isLoading' || source == '$target.isReloading';
     });
 
 bool _returnsLoaderWhileLoading(IfStatement node) {
@@ -237,34 +318,76 @@ bool _returnsLoaderWhileLoading(IfStatement node) {
     final branch = node.thenStatement;
     final statements = branch is Block ? branch.statements : [branch];
     return statements.whereType<ReturnStatement>().any((s) => _isLoader(s.expression)) &&
-        !_valueReturnedEarlier(node, target.toSource());
+        !_isValueHandledAround(node, target.toSource());
   }
   return false;
 }
 
-bool _valueReturnedEarlier(IfStatement node, String target) {
+/// Whether an enclosing branch or an earlier return already dealt with the value of [target].
+bool _isValueHandledAround(AstNode node, String target) {
   for (AstNode child = node; child.parent != null; child = child.parent!) {
-    final parent = child.parent;
-    if (parent is FunctionBody) return false;
-    if (parent is! Block) continue;
-    for (final statement in parent.statements.takeWhile((statement) => statement != child)) {
-      if (statement is IfStatement &&
-          collectNodes<ReturnStatement>(statement.thenStatement).isNotEmpty &&
-          _handlesValue(statement, target)) {
-        return true;
-      }
-    }
+    final handled = switch (child.parent!) {
+      IfStatement(:final expression, :final caseClause, :final elseStatement)
+          when child != expression && child != caseClause =>
+        _branchesOnValue(expression, caseClause, target, isElse: child == elseStatement),
+      IfElement(:final expression, :final caseClause, :final elseElement)
+          when child != expression && child != caseClause =>
+        _branchesOnValue(expression, caseClause, target, isElse: child == elseElement),
+      ConditionalExpression(:final condition) when child != condition => _testsValue(
+        condition,
+        target,
+      ),
+      SwitchExpression(:final expression, :final cases) when child != expression =>
+        _switchesOnValue(expression, cases.map((arm) => arm.guardedPattern), target),
+      Block(:final statements) =>
+        statements
+            .takeWhile((statement) => statement != child)
+            .any((statement) => _returnsForValue(statement, target)),
+      _ => false,
+    };
+    if (handled) return true;
   }
   return false;
 }
 
-bool _handlesValue(IfStatement statement, String target) {
-  final pattern = statement.caseClause?.guardedPattern.pattern;
-  if (pattern != null) {
-    return statement.expression.toSource() == target && _isValuePattern(pattern);
-  }
-  return _testsValue(statement.expression, target);
+bool _branchesOnValue(
+  Expression expression,
+  CaseClause? caseClause,
+  String target, {
+  required bool isElse,
+}) {
+  if (_testsValue(expression, target)) return true;
+  if (caseClause == null) return false;
+  final guard = caseClause.guardedPattern.whenClause?.expression;
+  if (guard != null && _testsValue(guard, target)) return true;
+  if (_targetOf(expression) != target) return false;
+  final alternatives = _alternatives(caseClause.guardedPattern.pattern);
+  // The else part is left with no value only when the pattern takes every value.
+  return isElse
+      ? alternatives.any(_isValuePattern)
+      : alternatives.whereType<ObjectPattern>().any(
+          (pattern) => pattern.fields.any((f) => _valueMembers.contains(f.effectiveName)),
+        );
 }
+
+bool _switchesOnValue(Expression scrutinee, Iterable<GuardedPattern> arms, String target) =>
+    _testsValue(scrutinee, target) ||
+    _targetOf(scrutinee) == target &&
+        arms.any((arm) => _alternatives(arm.pattern).any(_isValuePattern));
+
+bool _returnsForValue(Statement statement, String target) => switch (statement) {
+  IfStatement(:final expression, :final caseClause, :final thenStatement) =>
+    collectNodes<ReturnStatement>(thenStatement).isNotEmpty &&
+        _branchesOnValue(expression, caseClause, target, isElse: true),
+  SwitchStatement(:final expression, :final members) =>
+    collectNodes<ReturnStatement>(statement).isNotEmpty &&
+        _switchesOnValue(
+          expression,
+          members.whereType<SwitchPatternCase>().map((member) => member.guardedPattern),
+          target,
+        ),
+  _ => false,
+};
 
 final _loaderClassName = RegExp(
   'Loader|Loading|Skeleton|Shimmer|Spinner|ProgressIndicator|ActivityIndicator',

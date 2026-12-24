@@ -6,8 +6,6 @@ import 'package:analyzer/file_system/physical_file_system.dart';
 const _optionsName = 'analysis_options.yaml';
 
 /// Opens [roots] with every analysis options file read as empty, so none can hide a finding.
-///
-/// Rules that read those files afterwards get what is on disk.
 AnalysisContextCollection openContexts(List<String> roots, String sdk) {
   final disk = PhysicalResourceProvider.INSTANCE;
   final files = OverlayResourceProvider(disk);

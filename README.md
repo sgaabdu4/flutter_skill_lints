@@ -337,7 +337,9 @@ It also covers a judged file that imports or exports something that is not
 there: a `package:` URI that the config does not list or that has no file, a
 missing `part`, or a missing `.g.dart`, `.freezed.dart` or `.gr.dart` file. Run
 `dart pub get` and the code generator first. In a conditional import, only the
-URI that the analysis reads needs a file, but each package must be listed.
+URI that the analysis reads needs a file, but each package must be listed. A
+folder of templates that cannot resolve makes its root refuse: name narrower
+roots, such as `/work/app/lib`.
 
 ## Configuration
 

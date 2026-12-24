@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
-import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
-import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
@@ -17,16 +15,11 @@ import 'support/command_fixture.dart';
 const _otherEntries = {'createHandler', 'registerNodeProcessors2', 'pubspecVisitor'};
 
 void main() {
-  test('the command runs every kind of registration that the rules use', () async {
-    final lib = Directory('lib').absolute;
-    final collection = AnalysisContextCollection(includedPaths: [lib.path], sdkPath: dartSdk);
-    addTearDown(collection.dispose);
+  test('the command runs every kind of registration that the rules use', () {
     final uses = _Uses();
-    final context = collection.contexts.single;
-    for (final path in context.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart')) continue;
-      final unit = await context.currentSession.getResolvedUnit(path);
-      (unit as ResolvedUnitResult).unit.accept(uses);
+    for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      parseString(content: file.readAsStringSync()).unit.accept(uses);
     }
 
     final dispatch = File('lib/src/command/rule_dispatch.dart').readAsStringSync();
@@ -42,7 +35,8 @@ void main() {
     expect(kinds('add', '_add'), uses.registrations);
     expect(kinds('visit', '_run'), uses.registrations);
     expect(uses.otherEntries, isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    expect(uses.unreadRegistries, isEmpty);
+  });
 
   test('exits 2 when a rule asks for a registration that the command lacks', () async {
     final root = await createFixtureDirectory();
@@ -64,12 +58,22 @@ void main() {
 final class _Uses extends RecursiveAstVisitor<void> {
   final registrations = <String>{};
   final otherEntries = <String>[];
+  final unreadRegistries = <String>[];
+  var _registries = <String>{};
+
+  @override
+  void visitNamedType(NamedType node) {
+    final parent = node.parent;
+    if (node.name.lexeme == 'RuleVisitorRegistry' && parent is! RegularFormalParameter) {
+      if (parent is! ImplementsClause) unreadRegistries.add('$parent');
+    }
+    super.visitNamedType(node);
+  }
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final name = node.methodName.name;
-    if (name.startsWith('add') &&
-        node.realTarget?.staticType?.getDisplayString() == 'RuleVisitorRegistry') {
+    if (name.startsWith('add') && _registries.contains(node.realTarget?.toSource())) {
       registrations.add(name.substring(3));
     }
     super.visitMethodInvocation(node);
@@ -78,7 +82,23 @@ final class _Uses extends RecursiveAstVisitor<void> {
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
     if (_otherEntries.contains(node.name.lexeme)) otherEntries.add(node.name.lexeme);
-    super.visitMethodDeclaration(node);
+    _inside(node.parameters, () => super.visitMethodDeclaration(node));
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    _inside(node.functionExpression.parameters, () => super.visitFunctionDeclaration(node));
+  }
+
+  void _inside(FormalParameterList? parameters, void Function() visit) {
+    final outer = _registries;
+    _registries = {
+      ...outer,
+      for (final parameter in parameters?.parameters ?? const <FormalParameter>[])
+        if (parameter.toSource().contains('RuleVisitorRegistry')) ?parameter.name?.lexeme,
+    };
+    visit();
+    _registries = outer;
   }
 }
 

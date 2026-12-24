@@ -2,7 +2,7 @@ import 'package:flutter_skill_lints/src/rules/async_loader_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/source_scanner_rule.dart';
 
 import 'analysis_rule_suite.dart';
-import 'support/line_rule_test.dart';
+import 'support/line_rule.dart';
 
 void main() {
   analysisRuleSuite<_LoaderBeforeValueTest>(

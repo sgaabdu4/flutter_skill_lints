@@ -1,6 +1,6 @@
 import 'package:flutter_skill_lints/src/rules/smooth_widget_source_rules.dart';
 
-import 'support/motion_rule_test.dart';
+import 'support/motion_rule.dart';
 
 void main() {
   motionRuleSuite(smoothWidgetSourceRules, {

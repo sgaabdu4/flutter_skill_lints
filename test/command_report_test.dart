@@ -272,6 +272,38 @@ plugins:
     expect(reportRows(result, 'findings'), hasLength(1));
   });
 
+  test('judges a nested package that the config above it lists', () async {
+    await writeFixtureFile(root, 'member/pubspec.yaml', 'name: member\nresolution: workspace\n');
+    await writeFixtureFile(root, 'member/lib/member.dart', _bang);
+    await writeFixtureFile(
+      root,
+      '.dart_tool/package_config.json',
+      jsonEncode({
+        'configVersion': 2,
+        'packages': [
+          for (final (name, rootUri) in [('fixture', '../'), ('member', '../member/')])
+            {'name': name, 'rootUri': rootUri, 'packageUri': 'lib/', 'languageVersion': '3.13'},
+        ],
+      }),
+    );
+
+    for (final judged in [root, Directory(fixturePath(root, 'member'))]) {
+      final result = decodeReport(await runFixtureCommand(commandInput([judged])));
+
+      expect(reportRows(result, 'findings'), isNotEmpty);
+    }
+  });
+
+  test('ignores an unresolved pubspec whose folder holds no judged file', () async {
+    await writeFixtureFile(root, 'assets/pubspec.yaml', 'name: assets\n');
+    await writeFixtureFile(root, '.cache/pubspec.yaml', 'name: cached\n');
+    await writeFixtureFile(root, '.cache/lib/cached.dart', _bang);
+
+    final result = await report();
+
+    expect(places(result, 'findings'), ['lib/fixture.dart:1:29']);
+  });
+
   test('gives the same bytes in another root order', () async {
     final other = await createFixtureDirectory();
     addTearDown(() => other.delete(recursive: true));

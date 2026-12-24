@@ -9,6 +9,7 @@ import 'package:flutter_skill_lints/src/command/ignore_comments.dart';
 import 'package:flutter_skill_lints/src/command/library_rules.dart';
 import 'package:flutter_skill_lints/src/command/refusal.dart';
 import 'package:flutter_skill_lints/src/command/request.dart';
+import 'package:flutter_skill_lints/src/command/resolution.dart';
 import 'package:flutter_skill_lints/src/command/version.dart';
 
 Future<Map<String, Object?>> judge(
@@ -24,10 +25,24 @@ Future<Map<String, Object?>> judge(
   final files = <String>{};
   final findings = <_Finding>[];
   try {
-    for (final context in collection.contexts) {
+    final work = [
+      for (final context in collection.contexts)
+        (
+          context,
+          [
+            for (final path in context.contextRoot.analyzedFiles())
+              if (path.endsWith('.dart') && files.add(path)) path,
+          ],
+        ),
+    ];
+    // Every refusal comes before the first library is analyzed.
+    for (final (context, _) in work) {
+      requireResolved(context.contextRoot);
+    }
+    for (final (context, paths) in work) {
       final libraries = _Libraries(context.currentSession, rules, codes);
-      for (final path in context.contextRoot.analyzedFiles()) {
-        if (!path.endsWith('.dart') || !files.add(path) || codes.isEmpty) continue;
+      for (final path in paths) {
+        if (codes.isEmpty) break;
         findings.addAll(await libraries.judge(path));
       }
     }

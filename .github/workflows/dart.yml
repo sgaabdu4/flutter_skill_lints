@@ -135,7 +135,7 @@ jobs:
         run: dart pub get
 
       - name: Run real analyzer-server smoke, the UI quality fixture and the Flutter widget class check
-        run: dart test integration_test/plugin_smoke_test.dart integration_test/ui_quality_fixture_test.dart integration_test/flutter_widget_classes_test.dart --reporter expanded
+        run: dart test integration_test/plugin_smoke_test.dart integration_test/ui_quality_fixture_test.dart integration_test/flutter_widget_classes_test.dart integration_test/command_plugin_parity_test.dart --reporter expanded
 
   publish-dry-run:
     name: Publish Dry Run

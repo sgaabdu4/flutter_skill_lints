@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:flutter_skill_lints/src/additional_lints/type_checker.dart';
@@ -21,6 +22,7 @@ final List<ScannerRule> asyncLoaderSourceRules = [
         'Flags AsyncValue switch arms and isLoading returns that show a loader before the value '
         'is handled.',
     scan: (reporter, context) {
+      if (context.isTestFile) return;
       for (final node in collectNodes<AstNode>(context.unit)) {
         final found = switch (node) {
           SwitchExpression() => _loaderArm(node.expression, [
@@ -61,6 +63,11 @@ GuardedPattern? _loaderArm(Expression scrutinee, List<_Arm> arms) {
     final alternatives = _alternatives(pattern.pattern).toList();
     if (alternatives.any(_isValuePattern)) return null;
     final guard = pattern.whenClause?.expression;
+    if (guard != null &&
+        alternatives.any(_isCatchAll) &&
+        _requiresValue(guard, scrutinee.toSource())) {
+      return null;
+    }
     final matchesLoading = guard == null
         ? alternatives.any(_isLoadingPattern)
         : _isLoadingWithoutValueTest(guard, scrutinee.toSource());
@@ -86,6 +93,12 @@ String? _asyncPatternName(ObjectPattern pattern) {
   return element != null && isRiverpodLibrary(element.library) ? element.name : null;
 }
 
+bool _isCatchAll(DartPattern pattern) => switch (pattern) {
+  WildcardPattern(type: null) => true,
+  ObjectPattern(:final fields) => fields.isEmpty && _asyncPatternName(pattern) == 'AsyncValue',
+  _ => false,
+};
+
 /// AsyncData never matches a reload, so only the base class and AsyncLoading keep reload data.
 bool _isValuePattern(DartPattern pattern) {
   if (pattern is! ObjectPattern) return false;
@@ -94,11 +107,23 @@ bool _isValuePattern(DartPattern pattern) {
   return pattern.fields.any(
     (field) => switch (field.effectiveName) {
       'hasValue' => _isConstant(field.pattern, true),
-      'value' => field.pattern is NullCheckPattern,
+      'value' => _excludesNull(field.pattern),
       _ => false,
     },
   );
 }
+
+bool _excludesNull(DartPattern pattern) => switch (pattern) {
+  NullCheckPattern() => true,
+  RelationalPattern(:final operator, :final operand) =>
+    operator.lexeme == '!=' && operand is NullLiteral,
+  DeclaredVariablePattern(:final type) ||
+  WildcardPattern(:final type) => _isNonNullable(type?.type),
+  _ => false,
+};
+
+bool _isNonNullable(DartType? type) =>
+    type != null && type is! DynamicType && type.nullabilitySuffix == NullabilitySuffix.none;
 
 bool _isLoadingPattern(DartPattern pattern) {
   if (pattern is! ObjectPattern) return false;
@@ -143,14 +168,56 @@ Iterable<Expression> _operands(Expression condition) sync* {
   }
 }
 
+Expression? _localInitializer(SimpleIdentifier node) {
+  final element = node.element;
+  if (element is! LocalVariableElement) return null;
+  return collectNodes<VariableDeclaration>(node.root)
+      .where((declaration) => declaration.declaredFragment?.element == element)
+      .firstOrNull
+      ?.initializer;
+}
+
+/// Whether [condition] reads the value of [target], directly or through a local.
 bool _testsValue(Expression condition, String target) =>
     collectNodes<Expression>(condition).any((node) {
       final member = _member(node);
-      return member != null && member.$1 == target && _valueMembers.contains(member.$2);
+      if (member != null) return member.$1 == target && _valueMembers.contains(member.$2);
+      final initializer = node is SimpleIdentifier ? _localInitializer(node) : null;
+      return initializer != null && _testsValue(initializer, target);
     });
+
+/// Whether [guard] can pass only when [target] holds a value.
+bool _requiresValue(Expression guard, String target) {
+  final expression = guard.unParenthesized;
+  return switch (expression) {
+    BinaryExpression(:final leftOperand, :final operator, :final rightOperand) =>
+      switch (operator.lexeme) {
+        '&&' => _requiresValue(leftOperand, target) || _requiresValue(rightOperand, target),
+        '!=' => rightOperand is NullLiteral && _testsValue(leftOperand, target),
+        _ => false,
+      },
+    SimpleIdentifier() => switch (_localInitializer(expression)) {
+      final initializer? => _requiresValue(initializer, target),
+      null => false,
+    },
+    _ => _member(expression) == (target, 'hasValue'),
+  };
+}
+
+/// Neither a reload nor a refresh: the first load, which has no value to hide.
+bool _isFirstLoadOnly(Expression condition, String target) {
+  final negated = {
+    for (final operand in _operands(condition))
+      if (operand case PrefixExpression(:final operator, :final operand)
+          when operator.lexeme == '!')
+        _member(operand.unParenthesized),
+  };
+  return negated.contains((target, 'isReloading')) && negated.contains((target, 'isRefreshing'));
+}
 
 bool _isLoadingWithoutValueTest(Expression condition, String target) =>
     !_testsValue(condition, target) &&
+    !_isFirstLoadOnly(condition, target) &&
     _operands(condition).any((operand) {
       final member = _member(operand);
       return member != null &&
@@ -176,23 +243,14 @@ bool _returnsLoaderWhileLoading(IfStatement node) {
 }
 
 bool _valueReturnedEarlier(IfStatement node, String target) {
-  final valueLocals = <Element>{};
   for (AstNode child = node; child.parent != null; child = child.parent!) {
     final parent = child.parent;
     if (parent is FunctionBody) return false;
     if (parent is! Block) continue;
     for (final statement in parent.statements.takeWhile((statement) => statement != child)) {
-      if (statement is VariableDeclarationStatement) {
-        for (final variable in statement.variables.variables) {
-          final initializer = variable.initializer;
-          final element = variable.declaredFragment?.element;
-          if (element != null && initializer != null && _testsValue(initializer, target)) {
-            valueLocals.add(element);
-          }
-        }
-      } else if (statement is IfStatement &&
+      if (statement is IfStatement &&
           collectNodes<ReturnStatement>(statement.thenStatement).isNotEmpty &&
-          _handlesValue(statement, target, valueLocals)) {
+          _handlesValue(statement, target)) {
         return true;
       }
     }
@@ -200,14 +258,12 @@ bool _valueReturnedEarlier(IfStatement node, String target) {
   return false;
 }
 
-bool _handlesValue(IfStatement statement, String target, Set<Element> valueLocals) {
+bool _handlesValue(IfStatement statement, String target) {
   final pattern = statement.caseClause?.guardedPattern.pattern;
   if (pattern != null) {
     return statement.expression.toSource() == target && _isValuePattern(pattern);
   }
-  return _testsValue(statement.expression, target) ||
-      collectNodes<SimpleIdentifier>(statement.expression)
-          .any((identifier) => valueLocals.contains(identifier.element));
+  return _testsValue(statement.expression, target);
 }
 
 final _loaderClassName = RegExp(

@@ -74,8 +74,11 @@ class Keyed extends StatelessWidget {
 class S extends State<A> {
   var _on = false;
   var _count = 0;
+  var _tint = 0;
   Widget? _slot;
   void tap() => setState(() => _count++);
+  void flip() => setState(() => _on = !_on);
+  void paint() => setState(() => _tint++);
   Widget build(BuildContext context) => AnimatedSwitcher(duration: Durations.short2, child: $child);
 }''';
 
@@ -109,6 +112,27 @@ final _switcher = <Row>[
   Row('allows a child from elsewhere', _switch('_slot')),
   Row('allows a constant child', _switch("const Text('a')")),
   Row('allows a project widget that keys itself', _switch('_on ? Keyed(1) : Keyed(2)')),
+  Row('allows an icon that only changes color', _switch('Icon(Icons.expandMore, color: _tint)')),
+  Row(
+    'allows a text that only changes style',
+    _switch("Text('a', style: _on ? null : TextStyle())"),
+  ),
+  Row(
+    'reports a text whose words and style change',
+    _switch(r"Text('$_count', style: _on ? null : TextStyle())"),
+    reports: ['Text('],
+  ),
+  Row(
+    'allows an implicitly animated child',
+    _switch('AnimatedOpacity(opacity: _count / 9, duration: Durations.short2)'),
+  ),
+  Row(
+    'allows implicitly animated branches',
+    _switch(
+      '_on ? AnimatedContainer(duration: Durations.short2) '
+      ': AnimatedContainer(duration: Durations.medium2)',
+    ),
+  ),
 ];
 
 const _literal = [
@@ -210,6 +234,22 @@ extension Motion on BuildContext {
   bool get reduceMotion => true;
 }
 Widget a(BuildContext c, Object o) => c.reduceMotion ? Text('a') : ScaleTransition(scale: o);'''),
+  Row('allows a prefersReducedMotion helper', '''
+extension Motion on BuildContext {
+  bool get prefersReducedMotion => true;
+}
+Widget a(BuildContext c, Object o) =>
+    c.prefersReducedMotion ? Text('a') : ScaleTransition(scale: o);'''),
+  Row('allows a transition that never moves', '''
+Widget a(double turns) => RotationTransition(turns: AlwaysStoppedAnimation(turns));
+Widget b() => SlideTransition(position: const AlwaysStoppedAnimation(1));'''),
+  Row(
+    'reports a moving transition after a stopped one',
+    '''
+Widget a() => ScaleTransition(scale: AlwaysStoppedAnimation(2.0));
+Widget b(Object o) => SlideTransition(position: o);''',
+    reports: ['SlideTransition'],
+  ),
   Row('allows fades', 'Widget a(Animation<double> o) => FadeTransition(opacity: o);'),
   Row(
     'allows tests',

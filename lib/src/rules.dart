@@ -24,6 +24,7 @@ import 'package:flutter_skill_lints/src/rules/hive_persistence_source_rules.dart
 import 'package:flutter_skill_lints/src/rules/l10n_contract_rules.dart';
 import 'package:flutter_skill_lints/src/rules/layout_diagnostics_rules.dart';
 import 'package:flutter_skill_lints/src/rules/material_source_rules.dart';
+import 'package:flutter_skill_lints/src/rules/motion_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/notifier_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/persistence_crash_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/presentation_widget_source_rules.dart';
@@ -33,6 +34,7 @@ import 'package:flutter_skill_lints/src/rules/router_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/runtime_bug_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/services_extended_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/services_mixins_source_rules.dart';
+import 'package:flutter_skill_lints/src/rules/smooth_widget_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/state_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/tab_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/test_source_rules.dart';
@@ -93,4 +95,6 @@ final List<AbstractAnalysisRule> flutterSkillRules = [
   ...testSourceRules,
   ...valueObjectSourceRules,
   ...hivePersistenceSourceRules,
+  ...smoothWidgetSourceRules,
+  ...motionSourceRules,
 ];

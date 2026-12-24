@@ -21,6 +21,7 @@ abstract class StatefulWidget extends Widget {
 }
 
 abstract class State<T extends StatefulWidget> {
+  T get widget => throw 0;
   Widget build(BuildContext context);
 }
 
@@ -45,7 +46,11 @@ class Column extends Widget {
 }
 
 class SizedBox extends Widget {
-  const SizedBox({Widget? child});
+  const SizedBox({double? height, Widget? child});
+}
+
+class Icon extends Widget {
+  const Icon({double? size});
 }
 
 class Builder extends Widget {

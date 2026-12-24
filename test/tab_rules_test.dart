@@ -17,6 +17,11 @@ void main() {
     'reportsUnwrappedChildren': (t) => t.reportsUnwrappedChildren(),
     'reportsWrongTickerModeAndListField': (t) => t.reportsWrongTickerModeAndListField(),
     'allowsWrappedChildren': (t) => t.allowsWrappedChildren(),
+    'allowsOtherEnabledExpressions': (t) => t.allowsOtherEnabledExpressions(),
+    'allowsWrapperOfTheSameFile': (t) => t.allowsWrapperOfTheSameFile(),
+    'reportsWrapperThatKeepsTickersOn': (t) => t.reportsWrapperThatKeepsTickersOn(),
+    'allowsPlainChildrenThatChange': (t) => t.allowsPlainChildrenThatChange(),
+    'allowsTestFiles': (t) => t.allowsTestFiles(),
     'allowsInertAndUnreadableChildren': (t) => t.allowsInertAndUnreadableChildren(),
   });
   analysisRuleSuite<_TabFamilyTest>('TabFamilyNotCachedTest', _TabFamilyTest.new, {
@@ -211,7 +216,7 @@ Widget wrong(int index) => IndexedStack(
   index: index,
   children: [
     TickerMode(enabled: true, child: const HomePage()),
-    TickerMode(enabled: index == 0, child: const SettingsPage()),
+    SafeArea(child: TickerMode(enabled: true, child: const SettingsPage())),
   ],
 );
 
@@ -222,7 +227,7 @@ class Host {
   Widget build() => IndexedStack(index: index, children: pages);
 }
 ''',
-    ['TickerMode(enabled: true', 'TickerMode(enabled: index == 0', 'HomePage()];'],
+    ['TickerMode(enabled: true', 'SafeArea(', 'HomePage()];'],
   );
 
   Future<void> allowsWrappedChildren() => allows('''
@@ -243,6 +248,108 @@ Widget generated(int index, List<Widget> pages) => IndexedStack(
   ],
 );
 ''');
+
+  Future<void> allowsOtherEnabledExpressions() => allows('''
+$_widgetsImport
+$_pages
+enum Tab { home, settings }
+
+Widget byEnum(Tab tab) => IndexedStack(
+  index: tab.index,
+  children: [
+    TickerMode(enabled: tab == Tab.home, child: const HomePage()),
+    TickerMode(enabled: tab == Tab.settings, child: const SettingsPage()),
+  ],
+);
+
+Widget hidden(int index, bool visible) => IndexedStack(
+  index: index,
+  children: [
+    TickerMode(enabled: visible && index == 0, child: const HomePage()),
+    TickerMode(enabled: false, child: const SettingsPage()),
+  ],
+);
+
+Widget toggle(bool second) => IndexedStack(
+  index: second ? 1 : 0,
+  children: [
+    TickerMode(enabled: !second, child: const HomePage()),
+    TickerMode(enabled: second, child: const SettingsPage()),
+  ],
+);
+''');
+
+  Future<void> allowsWrapperOfTheSameFile() => allows('''
+$_widgetsImport
+$_pages
+class Kept extends StatelessWidget {
+  const Kept({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => TickerMode(enabled: active, child: child);
+}
+
+class Faded extends StatefulWidget {
+  const Faded({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+}
+
+class FadedState extends State<Faded> {
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(child: TickerMode(enabled: widget.active, child: widget.child));
+  }
+}
+
+Widget view(int index) => IndexedStack(
+  index: index,
+  children: [
+    Kept(active: index == 0, child: const HomePage()),
+    Faded(active: index == 1, child: const SettingsPage()),
+  ],
+);
+''');
+
+  Future<void> reportsWrapperThatKeepsTickersOn() => reports(
+    '''
+$_widgetsImport
+$_pages
+class Kept extends StatelessWidget {
+  const Kept({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => TickerMode(enabled: true, child: child);
+}
+
+Widget view(int index, Widget page) => IndexedStack(
+  index: index,
+  children: [
+    Kept(child: const HomePage()),
+    SizedBox(child: page),
+  ],
+);
+''',
+    ['Kept(child', 'SizedBox(child'],
+  );
+
+  Future<void> allowsPlainChildrenThatChange() => allows('''
+$_widgetsImport
+Widget view(int index, String label, double size) => IndexedStack(
+  index: index,
+  children: [Text('\$label'), Icon(size: size), SizedBox(height: size)],
+);
+''');
+
+  Future<void> allowsTestFiles() async {
+    final file = newFile('$testPackageRootPath/test/a_test.dart', '''
+$_widgetsImport
+$_pages
+Widget view(int index) => IndexedStack(index: index, children: [HomePage()]);
+''');
+    await assertNoDiagnosticsInFile(file.path);
+  }
 
   Future<void> allowsInertAndUnreadableChildren() => allows('''
 $_widgetsImport

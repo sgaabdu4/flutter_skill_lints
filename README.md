@@ -327,8 +327,9 @@ It writes one JSON object to stdout:
 Exit code 0 means the run is complete, with or without findings. Exit code 2
 means that nothing was judged: stdout is empty and stderr holds one line. This
 covers bad input, an unknown rule, a root with no
-`.dart_tool/package_config.json` in it or above it, a missing or newer Dart SDK,
-and a rule that fails.
+`.dart_tool/package_config.json` in it or above it, a package config that names a
+package folder that does not exist, a missing or newer Dart SDK, and a rule that
+fails.
 
 ## Configuration
 

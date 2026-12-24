@@ -116,4 +116,30 @@ void main() {
 
     await expectRefusal(commandInput([root]), 'package_config.json');
   });
+
+  Future<void> writeConfig(String folder, Map<String, String> roots) => writeFixtureFile(
+    root,
+    '$folder.dart_tool/package_config.json',
+    jsonEncode({
+      'configVersion': 2,
+      'packages': [
+        for (final MapEntry(key: name, value: rootUri) in roots.entries)
+          {'name': name, 'rootUri': rootUri, 'packageUri': 'lib/', 'languageVersion': '3.13'},
+      ],
+    }),
+  );
+
+  test('refuses a package config that names a folder that does not exist', () async {
+    await writeConfig('', {'fixture': '../', 'cleared': '../cleared-1.0.0/'});
+
+    await expectRefusal(commandInput([root]), 'package "cleared"');
+    await expectRefusal(commandInput([root]), 'dart pub get');
+  });
+
+  test('refuses a nested package config that names a folder that does not exist', () async {
+    await writeConfig('nested/', {'nested': '../', 'cleared': '../cleared-1.0.0/'});
+    await writeFixtureFile(root, 'nested/lib/nested.dart', 'const none = 0;\n');
+
+    await expectRefusal(commandInput([root]), 'package "cleared"');
+  });
 }

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:flutter_skill_lints/src/command/refusal.dart';
 import 'package:flutter_skill_lints/src/command/version.dart';
-import 'package:package_config/package_config.dart';
 
 final _paths = PhysicalResourceProvider.INSTANCE.pathContext;
 final _sdkVersion = RegExp(r'^(\d+)\.(\d+)\.');
@@ -60,33 +59,7 @@ String _absolute(String path) {
 String _root(String path) {
   final root = _absolute(path);
   if (!Directory(root).existsSync()) throw CommandRefusal('root does not exist: $root');
-  _requirePackageConfig(root);
   return root;
-}
-
-void _requirePackageConfig(String root) {
-  var folder = root;
-  while (true) {
-    final config = File(_paths.join(folder, '.dart_tool', 'package_config.json'));
-    if (config.existsSync()) {
-      if (_listsAPackage(config)) return;
-      throw CommandRefusal('no package listed in ${config.path}; run "dart pub get"');
-    }
-    final parent = _paths.dirname(folder);
-    if (parent == folder) {
-      throw CommandRefusal('no .dart_tool/package_config.json for root $root; run "dart pub get"');
-    }
-    folder = parent;
-  }
-}
-
-// The analyzer reads a config it cannot parse as an empty one, which would hide findings.
-bool _listsAPackage(File config) {
-  try {
-    return PackageConfig.parseString(config.readAsStringSync(), config.uri).packages.isNotEmpty;
-  } catch (_) {
-    return false;
-  }
 }
 
 String _sdk(String path) {

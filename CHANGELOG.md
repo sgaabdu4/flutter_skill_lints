@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.17.0] - 2026-12-24
+
+- Breaking: `riverpod_feature_notifier_keepalive` no longer accepts a comment as
+  a reason for an auto-dispose feature notifier.
+- Fix the `async_value_switch_over_when` and `avoid_nullable_async_value_pattern`
+  corrections: match the value first, so a reload keeps the data on screen.
+- Add `async_value_loader_before_value`, at error severity: a `switch` or `if`
+  that shows a loader before it looks for a value hides data during a reload.
+- Add `tab_host_swaps_child`, `indexed_stack_no_ticker_mode` and
+  `tab_family_not_cached`, at error severity: tabs keep their state, hidden tabs
+  pause, and a provider family that a swapped tab reads stays cached.
+- Add `image_network_no_decode_size` and `image_switch_no_gapless`, at error
+  severity: a network image sets `cacheWidth` or `cacheHeight`, and an image whose
+  source changes sets `gaplessPlayback`.
+- Add `android_zoom_transition` and `no_transition_page_on_push`, at error
+  severity: keep predictive back on Android, and animate a page that opens over
+  another page.
+- Add `hero_tag_not_unique` and `animated_switcher_child_no_key`, at error
+  severity.
+- Add `motion_literal_not_token` and `motion_no_reduce_check`, at error severity:
+  animations use `Durations`, `Easing` or theme tokens, and moving transitions
+  read a reduced motion setting.
+- Add `fold_header_icon_only`, at error severity: the whole header opens its
+  section, not only the icon.
+- Add a standalone command that runs the rules without a plugin host, with JSON
+  in and JSON out. Each GitHub release holds one compiled program per platform.
+
 ## [0.16.0] - 2026-11-18
 
 - Fix the `prefer_extracting_callbacks` correction: it named a local variable,

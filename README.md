@@ -39,7 +39,7 @@ Designed for Riverpod + codegen Flutter apps.
 
    plugins:
      riverpod_lint: ^3.1.9
-     flutter_skill_lints: ^0.16.0
+     flutter_skill_lints: ^0.17.0
 
    analyzer:
      exclude:
@@ -296,7 +296,7 @@ It writes one JSON object to stdout:
 ```json
 {
   "format": 1,
-  "version": "0.16.0",
+  "version": "0.17.0",
   "analyzer": "14.8.0",
   "roots": ["/work/app"],
   "files": ["/work/app/lib/app.dart"],

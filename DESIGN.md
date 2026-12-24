@@ -8,6 +8,7 @@ Flutter Skill Lints is developer tooling with no visual application surface. Its
 
 - `lib/flutter_skill_lints.dart` exposes the package entry point.
 - `lib/src/` owns plugin registration, diagnostics, fixes, assists, and rule implementations.
+- `bin/flutter_skill_lints.dart` runs the same rules as a program; `lib/src/command/` owns its input, report, and use of analyzer internals.
 - `analysis_options.yaml` owns analysis of this package; `example/analysis_options.yaml` demonstrates consumer configuration.
 - `test/` proves diagnostic locations, false-positive boundaries, fixes, assists, and plugin registration.
 - `README.md` and `doc/` describe installation and the supported rule surface.

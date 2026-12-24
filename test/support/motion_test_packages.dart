@@ -41,6 +41,8 @@ class IconData {
 }
 class Icons {
   static const IconData expandMore = IconData(1);
+  static const IconData fullscreen = IconData(2);
+  static const IconData open_in_full = IconData(3);
 }
 class Icon extends Widget {
   const Icon(IconData icon, {super.key, Object? color, double? size});
@@ -71,7 +73,15 @@ class IndexedStack extends Widget {
   const IndexedStack({super.key, List<Widget> children = const []});
 }
 class IconButton extends Widget {
-  const IconButton({super.key, required void Function()? onPressed, required Widget icon});
+  const IconButton({
+    super.key,
+    required void Function()? onPressed,
+    required Widget icon,
+    String? tooltip,
+  });
+}
+class Semantics extends Widget {
+  const Semantics({super.key, String? label, Widget? child});
 }
 class TextButton extends Widget {
   const TextButton({super.key, required void Function()? onPressed, required Widget child});

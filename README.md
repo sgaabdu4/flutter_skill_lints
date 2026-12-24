@@ -269,6 +269,67 @@ Row(
 ); // avoid_conflicting_filled_buttons
 ```
 
+## Standalone command
+
+The rules also run without a plugin host or an analysis server, for use in a
+build. Each GitHub release holds one program per platform as
+`flutter_skill_lints-<platform>.tar.gz`, with a `SHA256SUMS` file. To build it
+from a checkout:
+
+```bash
+dart pub get --enforce-lockfile
+dart compile exe bin/flutter_skill_lints.dart -o flutter_skill_lints
+```
+
+It takes no arguments. It reads one JSON object from stdin:
+
+```json
+{"roots": ["/work/app"], "sdk": "/opt/dart-sdk", "rules": ["avoid_null_bang"]}
+```
+
+- `roots`: absolute package roots. Run `dart pub get` first.
+- `sdk`: absolute Dart SDK folder.
+- `rules`: rule names to run. An empty or missing list runs none.
+
+It writes one JSON object to stdout:
+
+```json
+{
+  "format": 1,
+  "version": "0.16.0",
+  "analyzer": "14.8.0",
+  "roots": ["/work/app"],
+  "files": ["/work/app/lib/app.dart"],
+  "findings": [
+    {
+      "file": "/work/app/lib/app.dart",
+      "line": 2,
+      "column": 39,
+      "rule": "avoid_null_bang",
+      "severity": "error",
+      "message": "Avoid null assertion operators."
+    }
+  ],
+  "ignored": []
+}
+```
+
+- `findings` holds every finding. Ignore comments and `analysis_options.yaml`
+  files do not remove any.
+- `ignored` repeats the findings that an `// ignore:` or `// ignore_for_file:`
+  comment would hide, with or without the `flutter_skill_lints/` prefix.
+- `rule` is the diagnostic code, as `dart analyze` prints it. A few rules report
+  codes that differ from the rule name, such as `flutter_skill_project_config`.
+- Only these rules report. Run `dart analyze` for the other diagnostics.
+- Files are those `dart analyze` would read with no `exclude` entry. Folders
+  whose name starts with `.` are skipped; `build` and generated files are read.
+
+Exit code 0 means the run is complete, with or without findings. Exit code 2
+means that nothing was judged: stdout is empty and stderr holds one line. This
+covers bad input, an unknown rule, a root with no
+`.dart_tool/package_config.json` in it or above it, a missing or newer Dart SDK,
+and a rule that fails.
+
 ## Configuration
 
 Keep the enabled diagnostics active. Do not hide a finding with `ignore`,

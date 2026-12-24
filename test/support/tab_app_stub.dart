@@ -184,7 +184,6 @@ class ProviderFor {
 }
 ''';
 
-/// Packages for rules about tab hosts and loader arms.
 void addTabAppPackages(AnalysisRuleTest test) {
   test.newPackage('flutter')
     ..addFile('lib/widgets.dart', _widgets)

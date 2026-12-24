@@ -132,7 +132,6 @@ bool _isConstant(DartPattern pattern, bool value) =>
 
 const _valueMembers = {'hasValue', 'value', 'requireValue', 'valueOrNull'};
 
-/// The operands of the `&&` and `||` chain in [condition].
 Iterable<Expression> _operands(Expression condition) sync* {
   final expression = condition.unParenthesized;
   if (expression is BinaryExpression &&
@@ -176,7 +175,6 @@ bool _returnsLoaderWhileLoading(IfStatement node) {
   return false;
 }
 
-/// Whether an earlier `if` in an enclosing block already returns when [target] has a value.
 bool _valueReturnedEarlier(IfStatement node, String target) {
   final valueLocals = <Element>{};
   for (AstNode child = node; child.parent != null; child = child.parent!) {
@@ -212,18 +210,15 @@ bool _handlesValue(IfStatement statement, String target, Set<Element> valueLocal
           .any((identifier) => valueLocals.contains(identifier.element));
 }
 
-const _widgetChecker = TypeChecker.fromName('Widget', packageName: 'flutter');
-
 final _loaderClassName = RegExp(
   'Loader|Loading|Skeleton|Shimmer|Spinner|ProgressIndicator|ActivityIndicator',
 );
 
-/// A widget named as a loader, alone or inside single-child wrappers.
 bool _isLoader(Expression? expression) {
   final value = expression?.unParenthesized;
   if (value is! InstanceCreationExpression) return false;
   final type = value.staticType;
-  if (type is! InterfaceType || !_widgetChecker.isSuperOf(type.element)) return false;
+  if (type is! InterfaceType || !flutterWidgetChecker.isSuperOf(type.element)) return false;
   if (_loaderClassName.hasMatch(type.element.name ?? '')) return true;
   return _isLoader(
     namedArgumentExpression(value.argumentList, 'child') ??

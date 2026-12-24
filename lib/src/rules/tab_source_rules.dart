@@ -95,7 +95,6 @@ Expression? _unwrapChild(Expression? expression) {
   return current;
 }
 
-/// Scaffold bodies picked by the index that also drives the scaffold's tab bar.
 Iterable<Expression> _swappedBodies(CompilationUnit unit) sync* {
   for (final scaffold in _creations(unit, _scaffold)) {
     final body = _unwrapChild(namedArgumentExpression(scaffold.argumentList, 'body'));
@@ -135,7 +134,6 @@ bool _isTabControllerIndex(InstanceCreationExpression scaffold, Expression index
       _creations(scaffold, _tabBar).isNotEmpty;
 }
 
-/// Plain ShellRoutes whose builder, or a widget of this file it builds, holds bottom tabs.
 Iterable<InstanceCreationExpression> _shellRoutesWithBottomTabs(CompilationUnit unit) =>
     _creations(unit, _shellRoute).where((route) {
       final builders = [
@@ -147,7 +145,6 @@ Iterable<InstanceCreationExpression> _shellRoutesWithBottomTabs(CompilationUnit 
           .any((scope) => _creations(scope, _bottomBars).isNotEmpty);
     });
 
-/// Classes of this file that [root] constructs, with their State classes.
 Iterable<ClassDeclaration> _localWidgetDeclarations(CompilationUnit unit, AstNode root) sync* {
   final classes = unit.declarations.whereType<ClassDeclaration>().toList();
   final built = {
@@ -162,7 +159,6 @@ Iterable<ClassDeclaration> _localWidgetDeclarations(CompilationUnit unit, AstNod
   }
 }
 
-/// Elements of a list literal, or of a same-file variable that holds one.
 List<CollectionElement> _listElements(CompilationUnit unit, Expression? expression) {
   if (expression is ListLiteral) return expression.elements;
   final element = switch (expression) {
@@ -236,7 +232,6 @@ bool _comparesIndex(Expression? enabled, String index, int? position) {
   return other is! IntegerLiteral || position == null || other.value == position;
 }
 
-/// Flutter widgets that hold no ticker or provider listener of their own.
 const _inertWidgets = {
   'Align',
   'Center',
@@ -256,15 +251,12 @@ bool _isInert(InstanceCreationExpression node) {
   return [node, ...collectNodes<InstanceCreationExpression>(node.argumentList)].every((creation) {
     final element = creation.constructorName.type.element;
     final library = element?.library?.uri.toString() ?? '';
-    final isWidget = element is InterfaceElement && _widget.isSuperOf(element);
+    final isWidget = element is InterfaceElement && flutterWidgetChecker.isSuperOf(element);
     return !isWidget ||
         library.startsWith('package:flutter/') && _inertWidgets.contains(element.name);
   });
 }
 
-const _widget = TypeChecker.fromName('Widget', packageName: 'flutter');
-
-/// Expressions that become tab bodies: TabBarView children and swapped Scaffold bodies.
 Iterable<AstNode> _tabBodies(CompilationUnit unit) sync* {
   for (final view in _creations(unit, _tabBarView)) {
     yield* _listElements(unit, namedArgumentExpression(view.argumentList, 'children'));
@@ -332,7 +324,6 @@ bool _isKeptAlive(Element declaration) => declaration.metadata.annotations.any(
   (annotation) => annotation.computeConstantValue()?.getField('keepAlive')?.toBoolValue() ?? false,
 );
 
-/// A call of keepAlive, or a helper that receives the ref and may call it.
 bool _mayKeepAlive(AstNode declaration) =>
     collectNodes<MethodInvocation>(declaration).any(
       (call) =>

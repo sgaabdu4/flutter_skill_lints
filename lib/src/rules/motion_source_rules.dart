@@ -90,8 +90,8 @@ final List<ScannerRule> motionSourceRules = [
       'motion_no_reduce_check',
       'This movement ignores the reduced motion settings.',
       correctionMessage:
-          'Read MediaQuery.reduceMotionOf and MediaQuery.disableAnimationsOf, then show a fade or '
-          'no motion.',
+          'Read MediaQuery.disableAnimationsOf (and MediaQuery.reduceMotionOf from Flutter 3.50), '
+          'then show a fade or no motion.',
       severity: DiagnosticSeverity.ERROR,
     ),
     description:

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.17.1] - 2026-12-24
+
+- Fix `ui_base_control_outside_library` in a design system package: a package
+  whose name ends in `design_system` or `ui_kit` is the shared library itself,
+  so its own controls no longer report.
+
 ## [0.17.0] - 2026-12-24
 
 - Breaking: `riverpod_feature_notifier_keepalive` no longer accepts a comment as

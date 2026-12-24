@@ -5,6 +5,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
+import 'package:flutter_skill_lints/src/additional_lints/pubspec_rule_utils.dart';
 import 'package:flutter_skill_lints/src/ast_utils.dart';
 import 'package:flutter_skill_lints/src/rules/ui_theme_paths.dart';
 part 'source_scanner_rule/source_scanner_source.dart';
@@ -190,6 +191,8 @@ final _classClassesPattern = RegExp(r'\bclass\s+([A-Za-z_][A-Za-z0-9_]*)\b');
 
 final _abstractInterfaceFinalPattern = RegExp(r'\babstract\s+(?:interface|final)\s+class\b');
 
+final _designSystemPackagePattern = RegExp(r'(?:^|_)(?:design_system|ui_kit)$');
+
 final _partPattern = RegExp(r'^\s*part\s+of\b');
 
 final _abstractFinalClassPattern = RegExp(r'\babstract\s+final\s+class\b');
@@ -248,6 +251,7 @@ final class SourceScannerContext {
   SourceScannerContext._({
     required this.path,
     required this.themePath,
+    required this.packageRoot,
     required this.file,
     required this.unit,
     required this.source,
@@ -260,15 +264,12 @@ final class SourceScannerContext {
     final cached = _contextCache[unit];
     if (cached != null) return cached;
 
-    final scannerContext = SourceScannerContext._fromUnit(
-      unit,
-      packageRoot: context.package?.root.path,
-    );
+    final scannerContext = SourceScannerContext._fromUnit(unit, packageRoot: context.package?.root);
     _contextCache[unit] = scannerContext;
     return scannerContext;
   }
 
-  factory SourceScannerContext._fromUnit(RuleContextUnit unit, {String? packageRoot}) {
+  factory SourceScannerContext._fromUnit(RuleContextUnit unit, {Folder? packageRoot}) {
     final source = SourceScannerSource(unit.content);
     final classes = _classes(source);
     final methods = <ScannerMethodSpan>[];
@@ -278,8 +279,9 @@ final class SourceScannerContext {
     final repoRoot = _gitRootPath(unit.file.parent);
 
     return SourceScannerContext._(
-      path: _relativePath(unit.file.path, packageRoot: packageRoot),
-      themePath: _relativePath(unit.file.path, packageRoot: repoRoot ?? packageRoot),
+      path: _relativePath(unit.file.path, packageRoot: packageRoot?.path),
+      themePath: _relativePath(unit.file.path, packageRoot: repoRoot ?? packageRoot?.path),
+      packageRoot: packageRoot,
       file: unit.file,
       unit: unit.unit,
       source: source,
@@ -294,6 +296,7 @@ final class SourceScannerContext {
 
   final String path;
   final String themePath;
+  final Folder? packageRoot;
   final File file;
   final CompilationUnit unit;
   final SourceScannerSource source;
@@ -530,7 +533,15 @@ final class SourceScannerContext {
 
   bool get isThemeDefFile => isThemePath(themePath);
 
-  bool get isUiLibraryFile => path.replaceAll('\\', '/').startsWith('lib/core/widgets/');
+  bool get isUiLibraryFile =>
+      path.replaceAll('\\', '/').startsWith('lib/core/widgets/') || _isDesignSystemPackage;
+
+  /// A package named as a design system is the shared library itself, so all of its lib/ counts.
+  bool get _isDesignSystemPackage {
+    final root = packageRoot;
+    if (root == null) return false;
+    return _designSystemPackagePattern.hasMatch(packageNameFromPubspec(root) ?? '');
+  }
 
   bool get isKeyRegistryFile {
     final normalized = path.replaceAll('\\', '/').toLowerCase();

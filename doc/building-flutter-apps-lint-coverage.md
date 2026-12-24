@@ -151,7 +151,8 @@ arguments, a `Chip` only when it is given an `onDeleted` callback, a constructor
 that extends or mixes in a control. Only a
 constructor that resolves to a Flutter, Material or Cupertino class is reported: a
 `styleFrom` call and a project class of the same name are not. The
-library is `lib/core/widgets/`, where the Flutter skill puts shared widgets. Test
+library is `lib/core/widgets/`, where the Flutter skill puts shared widgets, or the
+whole `lib/` of a package whose name ends in `design_system` or `ui_kit`. Test
 files are skipped.
 
 ## `avoid_conflicting_filled_buttons` filled button boundary

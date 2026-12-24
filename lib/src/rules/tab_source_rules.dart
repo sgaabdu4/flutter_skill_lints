@@ -72,6 +72,7 @@ final List<ScannerRule> tabSourceRules = [
 const _scaffold = TypeChecker.fromName('Scaffold', packageName: 'flutter');
 const _indexedStack = TypeChecker.fromName('IndexedStack', packageName: 'flutter');
 const _tickerMode = TypeChecker.fromName('TickerMode', packageName: 'flutter');
+const _visibility = TypeChecker.fromName('Visibility', packageName: 'flutter');
 const _tabBar = TypeChecker.fromName('TabBar', packageName: 'flutter');
 const _tabBarView = TypeChecker.fromName('TabBarView', packageName: 'flutter');
 const _tabController = TypeChecker.fromName('TabController', packageName: 'flutter');
@@ -214,12 +215,28 @@ bool _hasTickerMode(CompilationUnit unit, Expression expression, Set<ClassDeclar
       final enabled = namedArgumentExpression(current.argumentList, 'enabled')?.unParenthesized;
       return enabled != null && !(enabled is BooleanLiteral && enabled.value);
     }
-    if (_buildsTickerMode(unit, current, seen)) return true;
+    if (_hidesWithoutTickers(current) || _buildsTickerMode(unit, current, seen)) return true;
     final next = namedArgumentExpression(current.argumentList, 'child');
     if (next == null) return false;
     current = next.unParenthesized;
   }
   return false;
+}
+
+/// A hidden Visibility either drops its child or, with maintainState, adds a TickerMode itself.
+bool _hidesWithoutTickers(InstanceCreationExpression node) {
+  if (!_creates(node, _visibility) || node.constructorName.name != null) return false;
+  Expression? argument(String name) =>
+      namedArgumentExpression(node.argumentList, name)?.unParenthesized;
+  bool isAbsentOr(String name, bool value) {
+    final given = argument(name);
+    return given == null || given is BooleanLiteral && given.value == value;
+  }
+
+  final maintainState = argument('maintainState');
+  return !isAbsentOr('visible', true) &&
+      isAbsentOr('maintainAnimation', false) &&
+      (maintainState is BooleanLiteral && maintainState.value || argument('replacement') == null);
 }
 
 /// Whether every build of a widget declared in this file has such a TickerMode.

@@ -20,6 +20,8 @@ void main() {
     'allowsWrappedChildren': (t) => t.allowsWrappedChildren(),
     'allowsOtherEnabledExpressions': (t) => t.allowsOtherEnabledExpressions(),
     'allowsWrapperOfTheSameFile': (t) => t.allowsWrapperOfTheSameFile(),
+    'allowsVisibilityThatStopsTickers': (t) => t.allowsVisibilityThatStopsTickers(),
+    'reportsVisibilityThatKeepsTickers': (t) => t.reportsVisibilityThatKeepsTickers(),
     'reportsWrapperThatKeepsTickersOn': (t) => t.reportsWrapperThatKeepsTickersOn(),
     'allowsPlainChildrenThatChange': (t) => t.allowsPlainChildrenThatChange(),
     'allowsTestFiles': (t) => t.allowsTestFiles(),
@@ -329,6 +331,43 @@ Widget view(int index) => IndexedStack(
   ],
 );
 ''');
+
+  Future<void> allowsVisibilityThatStopsTickers() => allows('''
+$_widgetsImport
+$_pages
+Widget view(int index, bool keep) => IndexedStack(
+  index: index,
+  children: [
+    Visibility(visible: index == 0, maintainState: true, child: const HomePage()),
+    Visibility(visible: index == 1, maintainState: keep, child: const SettingsPage()),
+    SafeArea(child: Visibility(visible: index == 2, child: const HomePage())),
+  ],
+);
+''');
+
+  Future<void> reportsVisibilityThatKeepsTickers() => reports(
+    '''
+$_widgetsImport
+$_pages
+Widget view(int index) => IndexedStack(
+  index: index,
+  children: [
+    Visibility(maintainState: true, child: const HomePage()),
+    Visibility(visible: true, maintainState: true, child: const HomePage()),
+    Visibility(visible: index == 2, maintainState: true, maintainAnimation: true, child: const HomePage()),
+    Visibility.maintain(visible: index == 3, child: const HomePage()),
+    Visibility(visible: index == 4, replacement: const SettingsPage(), child: const HomePage()),
+  ],
+);
+''',
+    [
+      'Visibility(maintainState',
+      'Visibility(visible: true',
+      'Visibility(visible: index == 2',
+      'Visibility.maintain',
+      'Visibility(visible: index == 4',
+    ],
+  );
 
   Future<void> reportsWrapperThatKeepsTickersOn() => reports(
     '''

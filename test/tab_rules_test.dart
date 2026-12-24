@@ -12,6 +12,7 @@ void main() {
     'reportsShellRouteWithBottomTabs': (t) => t.reportsShellRouteWithBottomTabs(),
     'allowsKeptAliveHosts': (t) => t.allowsKeptAliveHosts(),
     'allowsBodiesNotDrivenByTheTabIndex': (t) => t.allowsBodiesNotDrivenByTheTabIndex(),
+    'allowsTestFiles': (t) => t.allowsTestFiles(),
   });
   analysisRuleSuite<_IndexedStackTest>('IndexedStackNoTickerModeTest', _IndexedStackTest.new, {
     'reportsUnwrappedChildren': (t) => t.reportsUnwrappedChildren(),
@@ -31,6 +32,9 @@ void main() {
         t.reportsNotifierFamilyThatUsesAnotherExtension(),
     'allowsCachedFamilies': (t) => t.allowsCachedFamilies(),
     'allowsReadsOutsideSwappedTabs': (t) => t.allowsReadsOutsideSwappedTabs(),
+    'allowsTabsThatKeepThemselvesAlive': (t) => t.allowsTabsThatKeepThemselvesAlive(),
+    'reportsTabThatDeclinesKeepAlive': (t) => t.reportsTabThatDeclinesKeepAlive(),
+    'allowsTestFiles': (t) => t.allowsTestFiles(),
   });
 }
 
@@ -162,6 +166,20 @@ Widget stack(int index) => Scaffold(
   bottomNavigationBar: NavigationBar(selectedIndex: index),
 );
 ''');
+
+  Future<void> allowsTestFiles() async {
+    final file = newFile('$testPackageRootPath/test/a_test.dart', '''
+$_widgetsImport
+$_pages
+const pages = [HomePage(), SettingsPage()];
+
+Widget host(int index) => Scaffold(
+  body: pages[index],
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+''');
+    await assertNoDiagnosticsInFile(file.path);
+  }
 
   Future<void> allowsBodiesNotDrivenByTheTabIndex() => allows('''
 $_widgetsImport
@@ -512,6 +530,40 @@ class CachedTab extends ConsumerWidget {
 
 Widget view() => const TabBarView(children: [CachedTab()]);
 ''');
+
+  String _keptTab(String wantKeepAlive) =>
+      '''
+$_familyHeader
+$_uncached
+class KeptTab extends StatefulWidget {
+  const KeptTab();
+}
+
+class KeptTabState extends State<KeptTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => $wantKeepAlive;
+
+  @override
+  Widget build(BuildContext context) =>
+      Consumer(builder: (context, ref) => Text('\${ref.watch(ordersProvider(2))}'));
+}
+
+Widget view() => const TabBarView(children: [KeptTab()]);
+''';
+
+  Future<void> allowsTabsThatKeepThemselvesAlive() => allows(_keptTab('true'));
+
+  Future<void> reportsTabThatDeclinesKeepAlive() =>
+      reports(_keptTab('false'), ['ordersProvider(2)']);
+
+  Future<void> allowsTestFiles() async {
+    final file = newFile('$testPackageRootPath/test/a_test.dart', '''
+$_familyHeader
+$_uncached
+Widget view() => const TabBarView(children: [OrdersTab()]);
+''');
+    await assertNoDiagnosticsInFile(file.path);
+  }
 
   Future<void> allowsReadsOutsideSwappedTabs() => allows('''
 $_familyHeader

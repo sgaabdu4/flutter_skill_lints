@@ -2,10 +2,10 @@
 
 This audit covers both plugin surfaces:
 
-- `lib/src/rules/**`: 229 registered `building-flutter-apps` warning rules.
-- `lib/src/rules/**`: 238 `building-flutter-apps` diagnostic codes.
+- `lib/src/rules/**`: 230 registered `building-flutter-apps` warning rules.
+- `lib/src/rules/**`: 239 `building-flutter-apps` diagnostic codes.
 - `lib/src/additional_lints/rules/**`: 276 additional diagnostics.
-- Total unique diagnostics: 512.
+- Total unique diagnostics: 513.
 
 ## Full Rule Inventory
 
@@ -20,6 +20,23 @@ element and reports `addPostFrameCallback`, `scheduleFrameCallback`,
 name in app code, and `PlatformDispatcher.scheduleFrame` from `dart:ui`, are
 not reported. Test files and generated files are skipped. `Timer`,
 `Future.delayed` and microtasks are not frame calls and stay out of scope.
+
+## `async_value_loader_before_value` reload boundary
+
+`async_value_loader_before_value` reports at error severity. A reload keeps the
+old value in an `AsyncLoading`, so a loader chosen first hides it. It reads a
+`switch` on a resolved Riverpod `AsyncValue`: an arm for `AsyncLoading()`,
+`isLoading: true` or a guard on `isLoading` that shows a loader, before an arm
+with `AsyncValue(hasValue: true)` or `AsyncValue(:final value?)` (or the same
+on `AsyncLoading`). `AsyncData` does not count, because it never matches a
+reload. It also reports `if (x.isLoading) return <loader>` when neither the
+condition nor an earlier `if` of the same function tests the value. A loader is
+a Flutter widget whose class name holds `Loader`, `Loading`, `Skeleton`,
+`Shimmer`, `Spinner` or `ProgressIndicator`, also inside single-child wrappers.
+`.when(` is left to `async_value_switch_over_when`, which reports every call.
+Not reported: a loader built by a helper method, a `_` arm with no
+`AsyncLoading` arm, a ternary or collection `if` on `isLoading`, a copy of
+`isLoading` in a local, and a switch on a record of async values.
 
 ## `avoid_small_font_size` text floor
 
@@ -342,7 +359,7 @@ hover description and correction text.
 | `presentation-widgets.md` | `presentation_widget_navigation_forbidden`, `presentation_widget_controller_state`, `presentation_widget_infrastructure_dependency` |
 | `riverpod-codegen.md` | `avoid_legacy_riverpod_apis`, `riverpod_read_init_state`, `riverpod_service_locator`, `riverpod_manual_provider`, `riverpod_generated_provider_alias`, `riverpod_widget_ref_outside_widget`, `riverpod_consumer_state_derived_cache`, `riverpod_consumer_state_provider_subscription`, `riverpod_listen_manual_forbidden`, `riverpod_event_counter_signal_forbidden`, `service_provider_watch_dependency`, `riverpod_config_destructuring`, `riverpod_watch_no_select`, `riverpod_select_arrow_syntax`, `riverpod_mutation_experimental_warning`, `riverpod_mutation_top_level`, `riverpod_mutation_ref_read`, `riverpod_auto_dispose_keepalive_dependencies`, `riverpod_feature_notifier_keepalive`, `riverpod_keepalive_family`, `use_ref_invalidate`; Riverpod-owned dependency/scoping/provider-shape diagnostics stay with `riverpod_lint` |
 	| `services-and-singletons.md` | `service_singleton`, `service_static_side_effect`, `service_random_per_call`, `hidden_dependency_fallback`, `hidden_dependency_default_param`, `service_inline_concrete_dependency`, `service_provider_watch_dependency`, `fire_and_forget_missing_catch`, `use_unawaited_for_fire_and_forget_futures`, `fire_forget_in_tests`, `appwrite_blocking_function_execution_in_client` |
-| `state-management.md` | `use_ref_mounted_after_await`, `use_context_mounted_after_await`, `async_context_mounted_style`, `avoid_mounted_check_in_finally`, `avoid_sync_notifier_state_read`, `avoid_silent_repository_null_return`, `notifier_ensure_deps`, `notifier_watch_method`, `notifier_stored_ref_field`, `service_provider_watch_dependency`, `riverpod_event_counter_signal_forbidden`, `widget_awaits_notifier_result`, `widget_local_mutation_flag`, `state_empty_string_sentinel`, `state_bool_string_sentinel`, `state_broad_invalidation`, `state_freezed_nullable_error`, runtime boundary for source-of-truth freshness |
+| `state-management.md` | `use_ref_mounted_after_await`, `use_context_mounted_after_await`, `async_context_mounted_style`, `avoid_mounted_check_in_finally`, `avoid_sync_notifier_state_read`, `avoid_silent_repository_null_return`, `notifier_ensure_deps`, `notifier_watch_method`, `notifier_stored_ref_field`, `service_provider_watch_dependency`, `riverpod_event_counter_signal_forbidden`, `widget_awaits_notifier_result`, `widget_local_mutation_flag`, `state_empty_string_sentinel`, `state_bool_string_sentinel`, `state_broad_invalidation`, `state_freezed_nullable_error`, runtime boundary for source-of-truth freshness, `async_value_loader_before_value` |
 | `testing.md` | `cfg_e2e_entrypoint`, `test_provider_container`, `test_uncontrolled_scope`, `test_create_container`, `test_mock_concrete`, `test_pump_and_settle`, `test_tap_at`, `test_inline_value_key`, `test_first_match_finder`, `test_notifier_override`, `test_text_label_selector`, runtime boundary for event-contract and cross-runtime drift proof |
 | `widget-previews.md` | `widget_preview_import_leak`, `widget_preview_platform_dependency` (dart:io, platform channels, Hive, Firebase, Dio, http; arbitrary native plugins are a runtime boundary), `widget_preview_screen` |
 

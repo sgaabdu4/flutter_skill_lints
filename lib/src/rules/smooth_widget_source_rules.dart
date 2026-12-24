@@ -13,7 +13,8 @@ final List<ScannerRule> smoothWidgetSourceRules = [
       'image_network_no_decode_size',
       'Image.network decodes at full size.',
       correctionMessage:
-          'Set cacheWidth or cacheHeight, with useLogicalCacheSize: true for logical pixels.',
+          'Set cacheWidth or cacheHeight in device pixels. From Flutter 3.50, add '
+          'useLogicalCacheSize: true to give logical pixels.',
       severity: DiagnosticSeverity.ERROR,
     ),
     description: 'Flags Image.network without cacheWidth or cacheHeight.',

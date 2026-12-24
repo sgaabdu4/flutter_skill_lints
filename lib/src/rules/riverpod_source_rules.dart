@@ -564,15 +564,6 @@ bool _isFeaturePresentationNotifierPath(SourceScannerContext context) {
       normalized.endsWith('_notifier.dart');
 }
 
-final _autoDisposeEphemeralPattern = RegExp(
-  r'\b(?:auto[- ]?dispose|ephemeral|transient|route[- ]?local|screen[- ]?local|reset when|dispose when unused)\b',
-  caseSensitive: false,
-);
-
-bool _hasAutoDisposeRationale(SourceScannerContext context, int annotationLine) {
-  return context.nearOriginal(annotationLine, _autoDisposeEphemeralPattern, 6);
-}
-
 final _refOnDisposePattern = RegExp(r'\bref\s*\.\s*onDispose\s*\(');
 
 bool _registersDisposeCleanup(

@@ -460,15 +460,6 @@ final class SourceScannerContext {
     return false;
   }
 
-  bool nearOriginal(int lineIndex, RegExp pattern, int distance) {
-    final start = lineIndex - distance < 0 ? 0 : lineIndex - distance;
-    final end = lineIndex + distance >= source.length ? source.length - 1 : lineIndex + distance;
-    for (var i = start; i <= end; i++) {
-      if (pattern.hasMatch(source.original[i])) return true;
-    }
-    return false;
-  }
-
   bool isMutationMethod(String name) =>
       RegExp(r'^(?:create|update|delete|set|reorder|save|add|remove)[A-Z_]?').hasMatch(name);
 

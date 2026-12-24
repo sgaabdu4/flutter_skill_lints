@@ -73,11 +73,14 @@ All three rules report at error severity and judge one file at a time.
   inside a widget of another file, a body picked by a conditional or a helper
   method, and a `NavigationRail`.
 - `indexed_stack_no_ticker_mode` reports an `IndexedStack` child that is built
-  by a constructor and has no `TickerMode(enabled: i == index)`, also through
-  single-child wrappers. Constant `Text`, `Icon`, `SizedBox` and similar layout
-  widgets pass. It reads a list literal, or a variable of the same file that
-  holds one. Not reported: a stack with no `index`, a list built by `map` or
-  `List.generate`, and a child passed in by name or returned by a method.
+  by a constructor and has no `TickerMode`, or only one with `enabled: true`.
+  The `TickerMode` can sit under single-child wrappers, or in the build of a
+  widget of the same file. A `Text`, `Icon` or `SizedBox` that holds no widget
+  passes, as do constant layout widgets. It reads a list literal, or a variable
+  of the same file that holds one. Test files are skipped. Not reported: an
+  `enabled` value that is wrong for its tab, a stack with no `index`, a list
+  built by `map` or `List.generate`, and a child passed in by name or returned by
+  a method.
 - `tab_family_not_cached` reports a `ref.watch` of an auto-dispose family
   without `ref.keepAlive` in a `TabBarView` child or a swapped tab body. The
   provider, the widget and the tab host must be in the same file, because a

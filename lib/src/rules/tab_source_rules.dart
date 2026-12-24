@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:flutter_skill_lints/src/additional_lints/type_checker.dart';
 import 'package:flutter_skill_lints/src/ast_utils.dart';
@@ -35,9 +36,9 @@ final List<ScannerRule> tabSourceRules = [
       correctionMessage: 'Wrap each child in TickerMode(enabled: i == index, child: ...).',
       severity: DiagnosticSeverity.ERROR,
     ),
-    description:
-        'Flags IndexedStack child widgets that are not wrapped in TickerMode for the stack index.',
+    description: 'Flags IndexedStack child widgets that no TickerMode can pause.',
     scan: (reporter, context) {
+      if (context.isTestFile) return;
       for (final stack in _creations(context.unit, _indexedStack)) {
         for (final child in _childrenWithoutTickerMode(stack)) {
           reporter.reportNode(context, child);
@@ -175,22 +176,17 @@ List<CollectionElement> _listElements(CompilationUnit unit, Expression? expressi
 }
 
 Iterable<Expression> _childrenWithoutTickerMode(InstanceCreationExpression stack) sync* {
-  final index = namedArgumentExpression(stack.argumentList, 'index')?.toSource();
   final children = namedArgumentExpression(stack.argumentList, 'children');
   final unit = stack.root;
-  if (index == null || unit is! CompilationUnit) return;
-  var position = 0;
-  var fixedPositions = true;
+  if (namedArgumentExpression(stack.argumentList, 'index') == null || unit is! CompilationUnit) {
+    return;
+  }
   for (final element in _listElements(unit, children)) {
-    if (element is! Expression) fixedPositions = false;
     for (final child in _elementExpressions(element)) {
       if (child is! InstanceCreationExpression) continue;
-      if (_isInert(child) || _hasTickerModeFor(child, index, fixedPositions ? position : null)) {
-        continue;
-      }
+      if (_isInert(child) || _isPlainLeaf(child) || _hasTickerMode(unit, child, {})) continue;
       yield child;
     }
-    position++;
   }
 }
 
@@ -207,29 +203,70 @@ Iterable<Expression> _elementExpressions(CollectionElement? element) sync* {
   }
 }
 
-bool _hasTickerModeFor(InstanceCreationExpression child, String index, int? position) {
-  InstanceCreationExpression? current = child;
-  while (current != null) {
+/// Whether [expression], or a child of it, is a TickerMode that can turn its tickers off.
+bool _hasTickerMode(CompilationUnit unit, Expression expression, Set<ClassDeclaration> seen) {
+  var current = expression.unParenthesized;
+  while (current is InstanceCreationExpression) {
     if (_creates(current, _tickerMode)) {
-      return _comparesIndex(
-        namedArgumentExpression(current.argumentList, 'enabled'),
-        index,
-        position,
-      );
+      final enabled = namedArgumentExpression(current.argumentList, 'enabled')?.unParenthesized;
+      return enabled != null && !(enabled is BooleanLiteral && enabled.value);
     }
-    final next = namedArgumentExpression(current.argumentList, 'child')?.unParenthesized;
-    current = next is InstanceCreationExpression ? next : null;
+    if (_buildsTickerMode(unit, current, seen)) return true;
+    final next = namedArgumentExpression(current.argumentList, 'child');
+    if (next == null) return false;
+    current = next.unParenthesized;
   }
   return false;
 }
 
-bool _comparesIndex(Expression? enabled, String index, int? position) {
-  if (enabled is! BinaryExpression || enabled.operator.lexeme != '==') return false;
-  final operands = [enabled.leftOperand, enabled.rightOperand];
-  final at = operands.indexWhere((operand) => operand.toSource() == index);
-  if (at < 0) return false;
-  final other = operands[1 - at];
-  return other is! IntegerLiteral || position == null || other.value == position;
+/// Whether every build of a widget declared in this file has such a TickerMode.
+bool _buildsTickerMode(
+  CompilationUnit unit,
+  InstanceCreationExpression widget,
+  Set<ClassDeclaration> seen,
+) {
+  final element = widget.constructorName.type.element;
+  final classes = unit.declarations.whereType<ClassDeclaration>().toList();
+  final declaration = classes
+      .where((declaration) => declaration.declaredFragment?.element == element)
+      .firstOrNull;
+  if (declaration == null || !seen.add(declaration)) return false;
+  final state = findStateClass(classes, declaration.namePart.typeName.lexeme);
+  final returned = _buildResults(state ?? declaration);
+  final result =
+      returned.isNotEmpty && returned.every((value) => _hasTickerMode(unit, value, seen));
+  seen.remove(declaration);
+  return result;
+}
+
+List<Expression> _buildResults(ClassDeclaration declaration) {
+  final body = declaration.body.members
+      .whereType<MethodDeclaration>()
+      .where((method) => method.name.lexeme == 'build')
+      .firstOrNull
+      ?.body;
+  return switch (body) {
+    ExpressionFunctionBody(:final expression) => [expression],
+    BlockFunctionBody(:final block) => [
+      for (final statement in collectNodes<ReturnStatement>(block))
+        if (statement.thisOrAncestorOfType<FunctionBody>() == body) ?statement.expression,
+    ],
+    _ => const [],
+  };
+}
+
+const _leafWidgets = {'Icon', 'SizedBox', 'Text'};
+
+/// A Text, Icon or SizedBox that holds no other widget has nothing to pause.
+bool _isPlainLeaf(InstanceCreationExpression node) {
+  final element = node.constructorName.type.element;
+  return element != null &&
+      _leafWidgets.contains(element.name) &&
+      isFlutterUiLibraryUri('${element.library?.uri}') &&
+      !collectNodes<Expression>(node.argumentList).any((argument) {
+        final type = argument.staticType;
+        return type is InterfaceType && flutterWidgetChecker.isSuperOf(type.element);
+      });
 }
 
 const _inertWidgets = {

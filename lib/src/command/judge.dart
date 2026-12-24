@@ -1,5 +1,8 @@
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/analysis/session.dart';
+import 'package:analyzer/diagnostic/diagnostic.dart';
+import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:analyzer/source/line_info.dart';
@@ -33,34 +36,7 @@ Future<Map<String, Object?>> judge(
     for (final context in collection.contexts) {
       for (final path in context.contextRoot.analyzedFiles()) {
         if (!path.endsWith('.dart') || !files.add(path) || codes.isEmpty) continue;
-
-        final session = context.currentSession;
-        final errors = await session.getErrors(path);
-        if (errors is! ErrorsResult) throw StateError('cannot analyze $path');
-        final diagnostics = errors.diagnostics
-            .where((diagnostic) => codes.contains(diagnostic.diagnosticCode))
-            .toList();
-        if (diagnostics.isEmpty) continue;
-
-        final parsed = session.getParsedUnit(path);
-        if (parsed is! ParsedUnitResult) throw StateError('cannot parse $path');
-        final ignores = IgnoreInfo.forDart(parsed.unit, parsed.content);
-        for (final diagnostic in diagnostics) {
-          final CharacterLocation location = errors.lineInfo.getLocation(diagnostic.offset);
-          findings.add(
-            _Finding(
-              file: path,
-              line: location.lineNumber,
-              column: location.columnNumber,
-              rule: diagnostic.diagnosticCode.lowerCaseName,
-              severity: diagnostic.severity.name.toLowerCase(),
-              message: diagnostic.message,
-              isIgnored:
-                  ignores.ignored(diagnostic) ||
-                  ignores.ignored(diagnostic, pluginName: _pluginName),
-            ),
-          );
-        }
+        findings.addAll(await _judgeFile(context.currentSession, path, codes));
       }
     }
   } finally {
@@ -80,6 +56,33 @@ Future<Map<String, Object?>> judge(
         if (finding.isIgnored) finding.toJson(),
     ],
   };
+}
+
+Future<List<_Finding>> _judgeFile(
+  AnalysisSession session,
+  String path,
+  Set<DiagnosticCode> codes,
+) async {
+  final errors = await session.getErrors(path);
+  if (errors is! ErrorsResult) throw StateError('cannot analyze $path');
+  final diagnostics = errors.diagnostics
+      .where((diagnostic) => codes.contains(diagnostic.diagnosticCode))
+      .toList();
+  if (diagnostics.isEmpty) return const [];
+
+  final parsed = session.getParsedUnit(path);
+  if (parsed is! ParsedUnitResult) throw StateError('cannot parse $path');
+  final ignores = IgnoreInfo.forDart(parsed.unit, parsed.content);
+  return [
+    for (final diagnostic in diagnostics)
+      _Finding.of(
+        path,
+        diagnostic,
+        errors.lineInfo.getLocation(diagnostic.offset),
+        isIgnored:
+            ignores.ignored(diagnostic) || ignores.ignored(diagnostic, pluginName: _pluginName),
+      ),
+  ];
 }
 
 AnalysisContextCollectionImpl _openContexts(
@@ -116,15 +119,16 @@ AnalysisContextCollectionImpl _openContexts(
 }
 
 final class _Finding {
-  const _Finding({
-    required this.file,
-    required this.line,
-    required this.column,
-    required this.rule,
-    required this.severity,
-    required this.message,
+  _Finding.of(
+    this.file,
+    Diagnostic diagnostic,
+    CharacterLocation location, {
     required this.isIgnored,
-  });
+  }) : line = location.lineNumber,
+       column = location.columnNumber,
+       rule = diagnostic.diagnosticCode.lowerCaseName,
+       severity = diagnostic.severity.name.toLowerCase(),
+       message = diagnostic.message;
 
   final String file;
   final int line;

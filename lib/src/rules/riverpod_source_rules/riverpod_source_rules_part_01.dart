@@ -375,8 +375,7 @@ final List<ScannerRule> _riverpodSourceRulesPart1 = [
           'says so in its form, for example a family with a timed cache.',
       severity: DiagnosticSeverity.ERROR,
     ),
-    description:
-        'Flags non-family feature presentation notifiers that auto-dispose.',
+    description: 'Flags non-family feature presentation notifiers that auto-dispose.',
     scan: (reporter, context) {
       if (!_isFeaturePresentationNotifierPath(context)) return;
 

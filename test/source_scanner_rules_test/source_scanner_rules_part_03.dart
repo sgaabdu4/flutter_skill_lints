@@ -817,7 +817,8 @@ class ItemDraftNotifier {
   Object build() => Object();
 }
 ''', addIgnorePrefix: addIgnorePrefix);
-    final file = '$testPackageLibPath/features/items/presentation/notifiers/item_draft_notifier.dart';
+    final file =
+        '$testPackageLibPath/features/items/presentation/notifiers/item_draft_notifier.dart';
 
     newFile(file, analyzedSource);
     await assertDiagnosticsInFile(file, [compatLint(analyzedSource, '@riverpod\nclass', ruleName)]);

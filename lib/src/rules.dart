@@ -34,7 +34,6 @@ import 'package:flutter_skill_lints/src/rules/runtime_bug_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/services_extended_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/services_mixins_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/state_source_rules.dart';
-import 'package:flutter_skill_lints/src/rules/tab_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/test_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/ui_single_source_rules.dart';
 import 'package:flutter_skill_lints/src/rules/ui_source_rules.dart';
@@ -67,7 +66,6 @@ final List<AbstractAnalysisRule> flutterSkillRules = [
   FlutterSkillProjectConfig(),
   ...riverpodSourceRules,
   ...asyncLoaderSourceRules,
-  ...tabSourceRules,
   ...freezedSourceRules,
   ...freezedExtendedSourceRules,
   ...architectureSourceRules,

@@ -333,6 +333,12 @@ covers bad input, an empty or missing rule list, an unknown rule, a root with no
 package folder that does not exist, a nested package that was never resolved, a
 missing or newer Dart SDK, and a rule that fails.
 
+It also covers a judged file that imports or exports something that is not
+there: a `package:` URI that the config does not list or that has no file, a
+missing `part`, or a missing `.g.dart`, `.freezed.dart` or `.gr.dart` file. Run
+`dart pub get` and the code generator first. In a conditional import, only the
+URI that the analysis reads needs a file, but each package must be listed.
+
 ## Configuration
 
 Keep the enabled diagnostics active. Do not hide a finding with `ignore`,

@@ -159,4 +159,99 @@ void main() {
     await expectRefusal(commandInput([root]), fixturePath(root, 'example'));
     await expectRefusal(commandInput([root]), 'dart pub get');
   });
+
+  Future<void> writeSource(String content, {String path = 'lib/fixture.dart'}) =>
+      writeFixtureFile(root, path, content);
+
+  Future<void> expectReport() async {
+    final result = await runFixtureCommand(commandInput([root]));
+
+    expect(result.exitCode, 0, reason: result.err);
+  }
+
+  for (final directive in ['import', 'export']) {
+    test('refuses an $directive of a package that the config does not list', () async {
+      await writeSource("$directive 'package:absent/absent.dart';\n");
+
+      await expectRefusal(commandInput([root]), 'package:absent/absent.dart');
+      await expectRefusal(commandInput([root]), fixturePath(root, 'lib/fixture.dart'));
+      await expectRefusal(commandInput([root]), 'dart pub get');
+    });
+  }
+
+  test('refuses an import of a library that its package does not have', () async {
+    await writeSource("import 'package:fixture/absent.dart';\n");
+
+    await expectRefusal(commandInput([root]), 'package:fixture/absent.dart');
+    await expectRefusal(commandInput([root]), 'dart pub get');
+  });
+
+  test('refuses a package that the config of a nested package does not list', () async {
+    await writeResolvedPackage(Directory(fixturePath(root, 'nested')), name: 'nested');
+    await writeSource("import 'package:fixture/fixture.dart';\n", path: 'nested/lib/nested.dart');
+
+    await expectRefusal(commandInput([root]), 'package:fixture/fixture.dart');
+  });
+
+  test('refuses a missing import that a part file makes', () async {
+    await writeSource("part 'part.dart';\n");
+    await writeSource(
+      "part of 'fixture.dart';\n\nimport 'package:absent/a.dart';\n",
+      path: 'lib/part.dart',
+    );
+
+    await expectRefusal(commandInput([root]), 'package:absent/a.dart');
+  });
+
+  for (final suffix in ['g', 'freezed', 'gr']) {
+    test('refuses a missing .$suffix.dart file that is imported or a part', () async {
+      for (final content in [
+        "import 'model.$suffix.dart';\n",
+        "import 'package:fixture/model.$suffix.dart';\n",
+        "part 'model.$suffix.dart';\n",
+      ]) {
+        await writeSource(content);
+
+        await expectRefusal(commandInput([root]), 'model.$suffix.dart');
+        await expectRefusal(commandInput([root]), 'generated');
+      }
+    });
+  }
+
+  test('refuses a missing part file', () async {
+    await writeSource("part 'absent.dart';\n");
+
+    await expectRefusal(commandInput([root]), 'part "absent.dart" is missing');
+  });
+
+  test('refuses a missing target of the URI that the analysis selects', () async {
+    await writeSource("import 'package:fixture/absent.dart' if (dart.library.io) 'there.dart';\n");
+    await writeSource('', path: 'lib/there.dart');
+
+    await expectRefusal(commandInput([root]), 'package:fixture/absent.dart');
+  });
+
+  test('refuses an unlisted package of a configuration that is not selected', () async {
+    await writeSource("import 'there.dart' if (dart.library.nowhere) 'package:absent/a.dart';\n");
+    await writeSource('', path: 'lib/there.dart');
+
+    await expectRefusal(commandInput([root]), 'package:absent/a.dart');
+  });
+
+  test('judges imports whose unselected configurations name missing files', () async {
+    await writeSource('''
+import 'dart:io';
+import 'package:fixture/there.dart' if (dart.library.io) 'package:fixture/absent.dart';
+export 'there.dart' if (dart.library.io) 'absent.g.dart';
+''');
+    await writeSource('', path: 'lib/there.dart');
+
+    await expectReport();
+  });
+
+  test('judges a relative import of a missing file that no generator writes', () async {
+    await writeSource("import 'absent.dart';\n");
+
+    await expectReport();
+  });
 }

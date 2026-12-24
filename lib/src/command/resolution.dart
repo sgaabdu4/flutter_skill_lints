@@ -1,11 +1,15 @@
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/context_root.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:flutter_skill_lints/src/command/refusal.dart';
 import 'package:package_config/package_config.dart';
 
 final _paths = PhysicalResourceProvider.INSTANCE.pathContext;
+final _generated = RegExp(r'\.(g|freezed|gr)\.dart$');
 
 /// Refuses a context whose imports cannot resolve, which would hide findings.
 void requireResolved(ContextRoot context, List<String> files) {
@@ -32,6 +36,57 @@ void requireResolved(ContextRoot context, List<String> files) {
     }
   }
 }
+
+/// Refuses a unit with a directive that leads nowhere, which would hide findings.
+void requireTargets(ResolvedUnitResult unit) {
+  for (final directive in unit.unit.directives) {
+    switch (directive) {
+      case ImportDirective():
+        _requireImport(unit.path, directive, directive.libraryImport?.uri);
+      case ExportDirective():
+        _requireImport(unit.path, directive, directive.libraryExport?.uri);
+      case PartDirective(:final partInclude):
+        _requirePart(unit.path, partInclude?.uri);
+      default:
+    }
+  }
+}
+
+void _requireImport(String path, NamespaceDirective directive, DirectiveUri? selected) {
+  // The analysis never reads an unselected file, but its package must still be listed.
+  for (final configuration in directive.configurations) {
+    final uri = configuration.uri.stringValue ?? '';
+    if (uri.startsWith('package:') && configuration.resolvedUri is! DirectiveUriWithSource) {
+      throw _unresolved(path, uri);
+    }
+  }
+  if (selected is! DirectiveUriWithRelativeUriString || _exists(selected)) return;
+  final uri = selected.relativeUriString;
+  // With no source at all, the package of the URI is what is missing.
+  if (uri.startsWith('package:') &&
+      (selected is! DirectiveUriWithSource || !_generated.hasMatch(uri))) {
+    throw _unresolved(path, uri);
+  }
+  if (_generated.hasMatch(uri)) {
+    throw CommandRefusal(
+      '$path imports "$uri", but the generated file is missing; run the code generator',
+    );
+  }
+}
+
+void _requirePart(String path, DirectiveUri? part) {
+  if (part is! DirectiveUriWithRelativeUriString || _exists(part)) return;
+  final uri = part.relativeUriString;
+  if (_generated.hasMatch(uri)) {
+    throw CommandRefusal('$path: the generated part "$uri" is missing; run the code generator');
+  }
+  throw CommandRefusal('$path: part "$uri" is missing');
+}
+
+bool _exists(DirectiveUri uri) => uri is DirectiveUriWithSource && uri.source.exists();
+
+CommandRefusal _unresolved(String path, String uri) =>
+    CommandRefusal('$path imports "$uri", which does not resolve; run "dart pub get"');
 
 String? _packageFolder(String folder) {
   if (File(_paths.join(folder, 'pubspec.yaml')).existsSync()) return folder;

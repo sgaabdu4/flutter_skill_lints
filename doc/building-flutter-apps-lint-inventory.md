@@ -8,6 +8,8 @@
 a11y_text_scale_clamp
 ad_hoc_id_index_lookup
 ad_hoc_intl_format
+android_zoom_transition
+animated_switcher_child_no_key
 app_shell_bootstrap_side_effects
 appwrite_blocking_function_execution_in_client
 arch_concrete_dependency
@@ -93,6 +95,7 @@ flutter_opacity_widget
 flutter_save_layer_filter
 flutter_unique_or_global_key
 flutter_widget_operator_equals
+fold_header_icon_only
 freezed_disable_map_when_required
 freezed_legacy_when_map
 freezed_missing_private_constructor
@@ -102,6 +105,7 @@ freezed_required_value_class
 freezed_to_json_with_from_json
 full_collection_load_in_loop
 guard_context_pop
+hero_tag_not_unique
 hidden_dependency_default_param
 hidden_dependency_fallback
 hive_adapter_spec_domain_type
@@ -111,6 +115,8 @@ hive_field_no_vo_type
 hive_reserved_type_ids_missing
 hive_test_close_missing
 hive_type_on_freezed_class
+image_network_no_decode_size
+image_switch_no_gapless
 implicit_null_fallback
 indexed_stack_no_ticker_mode
 inline_num_clamp
@@ -124,11 +130,14 @@ mixin_mutable_state
 mixin_name_suffix
 modal_helper_requires_route_settings
 modal_high_frequency_watch_not_leaf
+motion_literal_not_token
+motion_no_reduce_check
 nested_linear_lookup_by_id
 network_failure_null_fallback
 network_http_call_in_widget_or_notifier
 network_raw_http_failure_in_widget_or_notifier
 network_secret_in_widget
+no_transition_page_on_push
 notifier_async_init_stale_state_write
 notifier_ensure_deps
 notifier_hive_access

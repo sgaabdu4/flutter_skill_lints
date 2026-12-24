@@ -2,14 +2,32 @@
 
 This audit covers both plugin surfaces:
 
-- `lib/src/rules/**`: 233 registered `building-flutter-apps` warning rules.
-- `lib/src/rules/**`: 242 `building-flutter-apps` diagnostic codes.
+- `lib/src/rules/**`: 242 registered `building-flutter-apps` warning rules.
+- `lib/src/rules/**`: 251 `building-flutter-apps` diagnostic codes.
 - `lib/src/additional_lints/rules/**`: 276 additional diagnostics.
-- Total unique diagnostics: 516.
+- Total unique diagnostics: 525.
 
 ## Full Rule Inventory
 
 Read [building-flutter-apps-lint-inventory.md](building-flutter-apps-lint-inventory.md).
+
+## Image, transition and motion rules
+
+All nine rules report at error severity. They skip test files and generated files,
+and they resolve classes, so an app class with the same name is not reported.
+Each one reports only what one file proves.
+
+| Rule | Reports | Does not report |
+| --- | --- | --- |
+| `image_network_no_decode_size` | `Image.network` without `cacheWidth` or `cacheHeight`. `useLogicalCacheSize` alone does nothing in Flutter, so it does not count. | `Image.asset`, `Image.file`, `Image.memory`, `NetworkImage` providers, literal `.svg` and `.ico` URLs. |
+| `image_switch_no_gapless` | `Image`, `Image.network`, `.file` or `.memory` without `gaplessPlayback` whose source reads a `State` field written beside `setState`, or a `useState` value that the file writes. | Assets, a chosen `gaplessPlayback: false`, a keyed image, sources that come from parameters, `widget.` or providers. |
+| `android_zoom_transition` | A map entry from `TargetPlatform.android` to `ZoomPageTransitionsBuilder`. | A map built in a loop, or a builder held in a variable. |
+| `no_transition_page_on_push` | `NoTransitionPage` on a `GoRoute` inside another `GoRoute`, on a typed sub route, or on a route class that the same file pushes. | Shell branch roots, shell route children, top-level routes, redirect routes, and pushes from other files. |
+| `hero_tag_not_unique` | The same constant tag twice under the `children` of one `Row`, `Column`, `Flex`, `Wrap` or `Stack`, or a constant tag built for each item of a list, grid or collection `for`. | Tags on separate screens or branches, computed tags, item builders with an `if`, `PageView`. |
+| `animated_switcher_child_no_key` | Branches of one widget type without distinct keys, or one unkeyed widget that reads state. | A child from a variable or method, and widgets that do not take `super.key` outside Flutter. |
+| `motion_literal_not_token` | A literal `Duration(...)` or a `Curves` member in the duration or curve of an animation, controller, transition page or scroll call. One finding per line. | `Duration.zero`, computed values, springs, theme files, and lines that `user_visible_duration_too_long` reports. |
+| `motion_no_reduce_check` | The first `SlideTransition`, `ScaleTransition` or `RotationTransition` of a file that never names `reduceMotion` or `disableAnimations`. | Fades, route transitions of the framework, and a file that reads either setting anywhere. |
+| `fold_header_icon_only` | An `IconButton` that negates an expand, collapse or fold flag in a `Row` with a `Text`. | A row under an `onTap` or an `ExpansionTile`, and callbacks declared in another file. |
 
 ## `avoid_frame_deferral` next-frame boundary
 

@@ -1,0 +1,419 @@
+import 'package:flutter_skill_lints/src/rules/source_scanner_rule.dart';
+import 'package:flutter_skill_lints/src/rules/tab_source_rules.dart';
+
+import 'analysis_rule_suite.dart';
+import 'support/line_rule_test.dart';
+
+void main() {
+  analysisRuleSuite<_TabHostSwapsChildTest>('TabHostSwapsChildTest', _TabHostSwapsChildTest.new, {
+    'reportsBodyIndexedFromList': (t) => t.reportsBodyIndexedFromList(),
+    'reportsBodySwitchOnIndex': (t) => t.reportsBodySwitchOnIndex(),
+    'reportsTabBarBodyByControllerIndex': (t) => t.reportsTabBarBodyByControllerIndex(),
+    'reportsShellRouteWithBottomTabs': (t) => t.reportsShellRouteWithBottomTabs(),
+    'allowsKeptAliveHosts': (t) => t.allowsKeptAliveHosts(),
+    'allowsBodiesNotDrivenByTheTabIndex': (t) => t.allowsBodiesNotDrivenByTheTabIndex(),
+  });
+  analysisRuleSuite<_IndexedStackTest>('IndexedStackNoTickerModeTest', _IndexedStackTest.new, {
+    'reportsUnwrappedChildren': (t) => t.reportsUnwrappedChildren(),
+    'reportsWrongTickerModeAndListField': (t) => t.reportsWrongTickerModeAndListField(),
+    'allowsWrappedChildren': (t) => t.allowsWrappedChildren(),
+    'allowsInertAndUnreadableChildren': (t) => t.allowsInertAndUnreadableChildren(),
+  });
+  analysisRuleSuite<_TabFamilyTest>('TabFamilyNotCachedTest', _TabFamilyTest.new, {
+    'reportsUncachedFamilyInTabBarView': (t) => t.reportsUncachedFamilyInTabBarView(),
+    'reportsUncachedFamilyInSwappedBody': (t) => t.reportsUncachedFamilyInSwappedBody(),
+    'reportsNotifierFamilyThatUsesAnotherExtension': (t) =>
+        t.reportsNotifierFamilyThatUsesAnotherExtension(),
+    'allowsCachedFamilies': (t) => t.allowsCachedFamilies(),
+    'allowsReadsOutsideSwappedTabs': (t) => t.allowsReadsOutsideSwappedTabs(),
+  });
+}
+
+const _widgetsImport = r'''
+import 'package:flutter/material.dart';
+''';
+
+const _pages = r'''
+class HomePage extends StatelessWidget {
+  const HomePage();
+  @override
+  Widget build(BuildContext context) => const Text('home');
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage();
+  @override
+  Widget build(BuildContext context) => const Text('settings');
+}
+''';
+
+final class _TabHostSwapsChildTest extends LineRuleTest {
+  @override
+  List<ScannerRule> get rules => tabSourceRules;
+  @override
+  String get ruleName => 'tab_host_swaps_child';
+
+  Future<void> reportsBodyIndexedFromList() => reports(
+    '''
+$_widgetsImport
+$_pages
+const pages = [HomePage(), SettingsPage()];
+
+Widget navigation(int index) => Scaffold(
+  body: pages[index],
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+
+Widget bottom(int index) => Scaffold(
+  body: SafeArea(child: pages[index]),
+  bottomNavigationBar: SafeArea(child: BottomNavigationBar(currentIndex: index)),
+);
+''',
+    ['pages[index],', 'pages[index]),'],
+  );
+
+  Future<void> reportsBodySwitchOnIndex() => reports(
+    '''
+$_widgetsImport
+$_pages
+enum Tab { home, settings }
+
+Widget number(int index) => Scaffold(
+  body: switch (index) {
+    0 => const HomePage(),
+    _ => const SettingsPage(),
+  },
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+
+Widget named(Tab tab) => Scaffold(
+  body: switch (tab) {
+    Tab.home => const HomePage(),
+    Tab.settings => const SettingsPage(),
+  },
+  bottomNavigationBar: NavigationBar(selectedIndex: tab.index),
+);
+''',
+    ['switch (index)', 'switch (tab)'],
+  );
+
+  Future<void> reportsTabBarBodyByControllerIndex() => reports(
+    '''
+$_widgetsImport
+$_pages
+const pages = [HomePage(), SettingsPage()];
+
+Widget view(TabController tabs) => Scaffold(
+  appBar: AppBar(bottom: TabBar(controller: tabs)),
+  body: pages[tabs.index],
+);
+''',
+    ['pages[tabs.index]'],
+  );
+
+  Future<void> reportsShellRouteWithBottomTabs() => reports(
+    '''
+$_widgetsImport
+import 'package:go_router/go_router.dart';
+
+class Shell extends StatelessWidget {
+  const Shell({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      Scaffold(body: child, bottomNavigationBar: const NavigationBar());
+}
+
+final direct = ShellRoute(
+  builder: (context, state, child) =>
+      Scaffold(body: child, bottomNavigationBar: const BottomNavigationBar()),
+);
+
+final wrapped = ShellRoute(builder: (context, state, child) => Shell(child: child));
+''',
+    ['ShellRoute(', 'ShellRoute(builder'],
+  );
+
+  Future<void> allowsKeptAliveHosts() => allows('''
+$_widgetsImport
+import 'package:go_router/go_router.dart';
+$_pages
+final stateful = StatefulShellRoute.indexedStack(
+  builder: (context, state, child) =>
+      Scaffold(body: child, bottomNavigationBar: const NavigationBar()),
+);
+
+final chrome = ShellRoute(
+  builder: (context, state, child) => Scaffold(appBar: const AppBar(), body: child),
+);
+
+Widget tabs(TabController controller) => Scaffold(
+  appBar: AppBar(bottom: TabBar(controller: controller)),
+  body: TabBarView(controller: controller, children: const [HomePage(), SettingsPage()]),
+);
+
+Widget stack(int index) => Scaffold(
+  body: IndexedStack(index: index, children: const [HomePage(), SettingsPage()]),
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+''');
+
+  Future<void> allowsBodiesNotDrivenByTheTabIndex() => allows('''
+$_widgetsImport
+$_pages
+const pages = [HomePage(), SettingsPage()];
+
+Widget otherIndex(int index, int item) => Scaffold(
+  body: pages[item],
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+
+Widget noBar(int index) => Scaffold(body: pages[index]);
+
+Widget byName(Map<String, Widget> views, String name, int index) => Scaffold(
+  body: views[name],
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+''');
+}
+
+final class _IndexedStackTest extends LineRuleTest {
+  @override
+  List<ScannerRule> get rules => tabSourceRules;
+  @override
+  String get ruleName => 'indexed_stack_no_ticker_mode';
+
+  Future<void> reportsUnwrappedChildren() => reports(
+    '''
+$_widgetsImport
+$_pages
+Widget view(int index) => IndexedStack(
+  index: index,
+  children: const [
+    HomePage(),
+    Center(child: CircularProgressIndicator()),
+  ],
+);
+
+Widget generated(int index, List<int> ids) => IndexedStack(
+  index: index,
+  children: [for (final id in ids) Offstage(offstage: id != index, child: const HomePage())],
+);
+''',
+    ['HomePage(),\n', 'Center(child', 'Offstage('],
+  );
+
+  Future<void> reportsWrongTickerModeAndListField() => reports(
+    '''
+$_widgetsImport
+$_pages
+Widget wrong(int index) => IndexedStack(
+  index: index,
+  children: [
+    TickerMode(enabled: true, child: const HomePage()),
+    TickerMode(enabled: index == 0, child: const SettingsPage()),
+  ],
+);
+
+class Host {
+  Host(this.index);
+  final int index;
+  final pages = const [HomePage()];
+  Widget build() => IndexedStack(index: index, children: pages);
+}
+''',
+    ['TickerMode(enabled: true', 'TickerMode(enabled: index == 0', 'HomePage()];'],
+  );
+
+  Future<void> allowsWrappedChildren() => allows('''
+$_widgetsImport
+$_pages
+Widget literal(int index) => IndexedStack(
+  index: index,
+  children: [
+    TickerMode(enabled: index == 0, child: const HomePage()),
+    SafeArea(child: TickerMode(enabled: 1 == index, child: const SettingsPage())),
+  ],
+);
+
+Widget generated(int index, List<Widget> pages) => IndexedStack(
+  index: index,
+  children: [
+    for (var i = 0; i < pages.length; i++) TickerMode(enabled: i == index, child: pages[i]),
+  ],
+);
+''');
+
+  Future<void> allowsInertAndUnreadableChildren() => allows('''
+$_widgetsImport
+Widget inert(int index) => IndexedStack(
+  index: index,
+  children: const [
+    Text('one'),
+    SizedBox(),
+    Center(child: Padding(child: Text('two'))),
+    Column(children: [Text('three')]),
+  ],
+);
+
+Widget unreadable(int index, List<Widget> pages, Widget page) => IndexedStack(
+  index: index,
+  children: pages,
+);
+
+Widget passed(int index, Widget page) => IndexedStack(index: index, children: [page]);
+''');
+}
+
+const _familyHeader = r'''
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+class Family {
+  const Family();
+  Object call(int id) => Object();
+}
+''';
+
+const _uncached = r'''
+@riverpod
+int orders(Ref ref, int userId) => userId;
+
+@ProviderFor(orders)
+const ordersProvider = Family();
+
+class OrdersTab extends ConsumerWidget {
+  const OrdersTab();
+  @override
+  Widget build(BuildContext context, [WidgetRef? ref]) {
+    ref!.watch(ordersProvider(1));
+    return const Text('orders');
+  }
+}
+''';
+
+final class _TabFamilyTest extends LineRuleTest {
+  @override
+  List<ScannerRule> get rules => tabSourceRules;
+  @override
+  String get ruleName => 'tab_family_not_cached';
+
+  Future<void> reportsUncachedFamilyInTabBarView() => reports(
+    '''
+$_familyHeader
+$_uncached
+Widget view() => const TabBarView(children: [OrdersTab()]);
+
+Widget inline() => TabBarView(
+  children: [Consumer(builder: (context, ref) => Text('\${ref.watch(ordersProvider(2))}'))],
+);
+''',
+    ['ordersProvider(1)', 'ordersProvider(2)'],
+  );
+
+  Future<void> reportsUncachedFamilyInSwappedBody() => reports(
+    '''
+$_familyHeader
+$_uncached
+const pages = [OrdersTab()];
+
+Widget host(int index) => Scaffold(
+  body: pages[index],
+  bottomNavigationBar: NavigationBar(selectedIndex: index),
+);
+''',
+    ['ordersProvider(1)'],
+  );
+
+  Future<void> reportsNotifierFamilyThatUsesAnotherExtension() => reports(
+    '''
+$_familyHeader
+extension Doubled on int {
+  int twice() => this * 2;
+}
+
+@riverpod
+class Totals {
+  int build(int id) => id.twice();
+}
+
+@ProviderFor(Totals)
+const totalsProvider = Family();
+
+class TotalsTab extends ConsumerWidget {
+  const TotalsTab();
+  @override
+  Widget build(BuildContext context, [WidgetRef? ref]) {
+    ref!.watch(totalsProvider(1));
+    return const Text('totals');
+  }
+}
+
+Widget view() => const TabBarView(children: [TotalsTab()]);
+''',
+    ['totalsProvider(1)'],
+  );
+
+  Future<void> allowsCachedFamilies() => allows('''
+$_familyHeader
+@riverpod
+int cached(Ref ref, int id) {
+  ref.keepAlive();
+  return id;
+}
+
+@ProviderFor(cached)
+const cachedProvider = Family();
+
+@Riverpod(keepAlive: true)
+int kept(Ref ref, int id) => id;
+
+@ProviderFor(kept)
+const keptProvider = Family();
+
+extension CacheFor on Ref {
+  void cacheFor(Duration duration) => keepAlive();
+}
+
+@riverpod
+int helped(Ref ref, int id) {
+  ref.cacheFor(const Duration(minutes: 1));
+  return id;
+}
+
+@ProviderFor(helped)
+const helpedProvider = Family();
+
+@riverpod
+int single(Ref ref) => 0;
+
+@ProviderFor(single)
+const singleProvider = 0;
+
+class CachedTab extends ConsumerWidget {
+  const CachedTab();
+  @override
+  Widget build(BuildContext context, [WidgetRef? ref]) {
+    ref!.watch(cachedProvider(1));
+    ref.watch(keptProvider(1));
+    ref.watch(helpedProvider(1));
+    ref.watch(singleProvider);
+    return const Text('cached');
+  }
+}
+
+Widget view() => const TabBarView(children: [CachedTab()]);
+''');
+
+  Future<void> allowsReadsOutsideSwappedTabs() => allows('''
+$_familyHeader
+$_uncached
+Widget screen() => const Scaffold(body: OrdersTab());
+
+Widget keptStack(int index) => IndexedStack(
+  index: index,
+  children: [TickerMode(enabled: index == 0, child: const OrdersTab())],
+);
+''');
+}

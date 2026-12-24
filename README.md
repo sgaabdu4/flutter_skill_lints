@@ -21,11 +21,11 @@ Designed for Riverpod + codegen Flutter apps.
 
 | Surface | Count |
 | --- | ---: |
-| Flutter skill warning rules | 230 |
-| Flutter skill diagnostic codes | 239 |
+| Flutter skill warning rules | 233 |
+| Flutter skill diagnostic codes | 242 |
 | Additional Dart/Flutter warning rules | 239 |
 | Additional Dart/Flutter diagnostic codes | 276 |
-| Total unique diagnostic codes | 513 |
+| Total unique diagnostic codes | 516 |
 | Quick fixes | 63 |
 | Assists | 1 |
 

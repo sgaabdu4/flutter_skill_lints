@@ -2,10 +2,10 @@
 
 This audit covers both plugin surfaces:
 
-- `lib/src/rules/**`: 230 registered `building-flutter-apps` warning rules.
-- `lib/src/rules/**`: 239 `building-flutter-apps` diagnostic codes.
+- `lib/src/rules/**`: 233 registered `building-flutter-apps` warning rules.
+- `lib/src/rules/**`: 242 `building-flutter-apps` diagnostic codes.
 - `lib/src/additional_lints/rules/**`: 276 additional diagnostics.
-- Total unique diagnostics: 513.
+- Total unique diagnostics: 516.
 
 ## Full Rule Inventory
 
@@ -37,6 +37,32 @@ a Flutter widget whose class name holds `Loader`, `Loading`, `Skeleton`,
 Not reported: a loader built by a helper method, a `_` arm with no
 `AsyncLoading` arm, a ternary or collection `if` on `isLoading`, a copy of
 `isLoading` in a local, and a switch on a record of async values.
+
+## Tab host boundaries
+
+All three rules report at error severity and judge one file at a time.
+
+- `tab_host_swaps_child` reports a `Scaffold` body picked from a `List` or by a
+  `switch` on the same expression as the `selectedIndex` or `currentIndex` of
+  its `NavigationBar` or `BottomNavigationBar`, or on the `index` of a
+  `TabController` when the scaffold builds a `TabBar`. It also reports a plain
+  `ShellRoute` whose builder, or a widget of the same file that it builds, holds
+  one of those bottom bars. `StatefulShellRoute.indexedStack`, `TabBarView` and
+  an `IndexedStack` body pass. Not reported: a bar with no index argument, a bar
+  inside a widget of another file, a body picked by a conditional or a helper
+  method, and a `NavigationRail`.
+- `indexed_stack_no_ticker_mode` reports an `IndexedStack` child that is built
+  by a constructor and has no `TickerMode(enabled: i == index)`, also through
+  single-child wrappers. Constant `Text`, `Icon`, `SizedBox` and similar layout
+  widgets pass. It reads a list literal, or a variable of the same file that
+  holds one. Not reported: a stack with no `index`, a list built by `map` or
+  `List.generate`, and a child passed in by name or returned by a method.
+- `tab_family_not_cached` reports a `ref.watch` of an auto-dispose family
+  without `ref.keepAlive` in a `TabBarView` child or a swapped tab body. The
+  provider, the widget and the tab host must be in the same file, because a
+  rule cannot read the body of a provider in another file. A provider that
+  passes `ref` to a helper or calls an extension method passes, because the
+  helper can keep it alive.
 
 ## `avoid_small_font_size` text floor
 
@@ -343,7 +369,7 @@ hover description and correction text.
 | `analysis_options.yaml` | Canonical include/plugins/analyzer/linter block; duplicate checks leave `flutter_lints` and `riverpod_lint` owned rules to those packages |
 | `architecture.md` | `arch_domain_import`, `arch_storage_sdk_import`, `arch_domain_serialization`, `arch_interface_contract`, `arch_repository_generated_extends`, `arch_concrete_dependency`, `arch_widget_path`, `arch_model_missing_to_entity`, `arch_repository_inline_entity_mapping`, `arch_model_extends_entity`, `atomic_provider_access`, `avoid_object_map_cast`, `avoid_inline_error_codes`, `avoid_local_contract_key_constants`, runtime boundary for dual persistence owners |
 | `atomic-design.md` | `style_raw_token`, `style_raw_text_style`, `atomic_provider_access`, `atomic_page_consumer_widget`, `arch_widget_path`, `widget_material_boundary`, runtime boundary for cross-feature widget promotion |
-| `common-patterns.md` | `router_string_nav`, `router_gorouter_of`, `router_untyped_navigator_push`, `router_direct_route_call`, `router_raw_route_definition`, `router_modal_local_helpers`, `router_container_navigation_escape`, `router_context_navigation_extension`, `router_navigation_wrapper_api`, `router_pop_then_push`, `pop_fallback_helper_must_check_navigator_stack` (mounted + root/local Navigator fallback), `router_redirect_watch`, `router_redirect_loading_bounce`, `router_splash_waits_for_initial_sync`, `router_complex_extra`, `router_impure_redirect`, `router_shell_tab_push`, `guard_context_pop`, `use_context_is_current_modal_route`, `avoid_route_param_throw_in_build`, `state_broad_invalidation`, `widget_local_mutation_flag`, `storage_clear_preserves_migration_state`, runtime boundary for UX-specific debounce duration |
+| `common-patterns.md` | `router_string_nav`, `router_gorouter_of`, `router_untyped_navigator_push`, `router_direct_route_call`, `router_raw_route_definition`, `router_modal_local_helpers`, `router_container_navigation_escape`, `router_context_navigation_extension`, `router_navigation_wrapper_api`, `router_pop_then_push`, `pop_fallback_helper_must_check_navigator_stack` (mounted + root/local Navigator fallback), `router_redirect_watch`, `router_redirect_loading_bounce`, `router_splash_waits_for_initial_sync`, `router_complex_extra`, `router_impure_redirect`, `router_shell_tab_push`, `guard_context_pop`, `use_context_is_current_modal_route`, `avoid_route_param_throw_in_build`, `state_broad_invalidation`, `widget_local_mutation_flag`, `storage_clear_preserves_migration_state`, runtime boundary for UX-specific debounce duration, `tab_host_swaps_child`, `indexed_stack_no_ticker_mode`, `tab_family_not_cached` |
 | `dart-mcp-e2e-testing.md` | `cfg_e2e_entrypoint`, `avoid_flutter_host_driver_imports`, `test_inline_value_key`, `test_tap_at`, `test_first_match_finder`, `riverpod_notifier_override_with_value`, `test_e2e_blind_sleep`, runtime boundary for real device, logs, source-of-truth, cleanup, and multi-actor proof |
 | `dart-patterns-records.md` | `record_use_outside_ffi`, `records_map_return`, `typed_id_raw_id`, `avoid_null_bang`, `prefer_wildcard_pattern`, `prefer_class_destructuring`, `use_existing_destructuring` |
 | `error-reporting.md` | `crash_direct_firebase_call`, `crash_direct_sentry_call`, `crash_init_before_run_app`, `crash_custom_global_error_handler`, `avoid_run_zoned_guarded`, `crash_facade_public_api`, `crash_error_recursion`, `crash_sentry_send_default_pii`, `crash_sentry_capture_opt_in`, `crash_sentry_auth_token_in_source`, `crash_possible_pii` (keyword heuristic), `data_log_rethrow`, `destructive_failure_logged_before_reconcile` (name heuristic), runtime boundary for CI symbol upload, replay, performance/profile sampling, request bodies/headers, and user identity |

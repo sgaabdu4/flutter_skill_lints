@@ -475,8 +475,8 @@ void main() {
   });
 }
 
-const _enabledFlutterSkillRuleCount = 230;
-const _enabledFlutterSkillDiagnosticCount = 239;
+const _enabledFlutterSkillRuleCount = 233;
+const _enabledFlutterSkillDiagnosticCount = 242;
 const _enabledAdditionalRuleCount = 276;
 
 const _modelSkillErrorDiagnostics = [

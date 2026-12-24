@@ -112,6 +112,7 @@ hive_reserved_type_ids_missing
 hive_test_close_missing
 hive_type_on_freezed_class
 implicit_null_fallback
+indexed_stack_no_ticker_mode
 inline_num_clamp
 keepalive_watches_unbounded_collection
 l10n_context_direct_access
@@ -206,6 +207,8 @@ storage_clear_preserves_migration_state
 style_raw_text_style
 style_raw_token
 sync_save_all_no_dirty_guard
+tab_family_not_cached
+tab_host_swaps_child
 test_create_container
 test_e2e_blind_sleep
 test_first_match_finder

@@ -25,6 +25,10 @@ abstract class State<T extends StatefulWidget> {
   Widget build(BuildContext context);
 }
 
+mixin AutomaticKeepAliveClientMixin<T extends StatefulWidget> on State<T> {
+  bool get wantKeepAlive;
+}
+
 class Text extends Widget {
   const Text(String data);
 }

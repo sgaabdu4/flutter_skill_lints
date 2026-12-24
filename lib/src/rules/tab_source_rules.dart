@@ -4,6 +4,7 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:flutter_skill_lints/src/additional_lints/type_checker.dart';
 import 'package:flutter_skill_lints/src/ast_utils.dart';
+import 'package:flutter_skill_lints/src/rules/smooth_ast.dart';
 import 'package:flutter_skill_lints/src/rules/source_scanner_rule.dart';
 
 final List<ScannerRule> tabSourceRules = [
@@ -19,6 +20,7 @@ final List<ScannerRule> tabSourceRules = [
         'Flags tab hosts whose body is picked by the tab index, and a plain ShellRoute that '
         'builds bottom tabs.',
     scan: (reporter, context) {
+      if (context.isTestFile) return;
       for (final body in _swappedBodies(context.unit)) {
         reporter.reportNode(context, body);
       }
@@ -59,6 +61,7 @@ final List<ScannerRule> tabSourceRules = [
         'Flags watches, in a tab body, of an auto-dispose family declared in the same file '
         'without ref.keepAlive.',
     scan: (reporter, context) {
+      if (context.isTestFile) return;
       for (final argument in _uncachedTabWatches(context.unit)) {
         reporter.reportNode(context, argument);
       }
@@ -296,7 +299,10 @@ bool _isInert(InstanceCreationExpression node) {
 
 Iterable<AstNode> _tabBodies(CompilationUnit unit) sync* {
   for (final view in _creations(unit, _tabBarView)) {
-    yield* _listElements(unit, namedArgumentExpression(view.argumentList, 'children'));
+    yield* _listElements(
+      unit,
+      namedArgumentExpression(view.argumentList, 'children'),
+    ).where((body) => !_localWidgetDeclarations(unit, body).any(_keepsAlive));
   }
   for (final body in _swappedBodies(unit)) {
     if (body is IndexExpression) {
@@ -305,6 +311,29 @@ Iterable<AstNode> _tabBodies(CompilationUnit unit) sync* {
       yield* body.cases.map((arm) => arm.expression);
     }
   }
+}
+
+/// Whether this State keeps its TabBarView page, so hiding the tab disposes nothing.
+bool _keepsAlive(ClassDeclaration declaration) {
+  final element = declaration.declaredFragment?.element;
+  if (element == null ||
+      !element.allSupertypes.any(
+        (type) =>
+            type.element.name == 'AutomaticKeepAliveClientMixin' && isFlutterElement(type.element),
+      )) {
+    return false;
+  }
+  final body = declaration.body.members
+      .whereType<MethodDeclaration>()
+      .where((method) => method.name.lexeme == 'wantKeepAlive')
+      .firstOrNull
+      ?.body;
+  final value = switch (body) {
+    ExpressionFunctionBody(:final expression) => expression,
+    BlockFunctionBody(block: Block(statements: [ReturnStatement(:final expression)])) => expression,
+    _ => null,
+  };
+  return !(value is BooleanLiteral && !value.value);
 }
 
 Set<Expression> _uncachedTabWatches(CompilationUnit unit) => {

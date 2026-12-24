@@ -69,7 +69,7 @@ All three rules report at error severity and judge one file at a time.
   `TabController` when the scaffold builds a `TabBar`. It also reports a plain
   `ShellRoute` whose builder, or a widget of the same file that it builds, holds
   one of those bottom bars. `StatefulShellRoute.indexedStack`, `TabBarView` and
-  an `IndexedStack` body pass. Not reported: a bar with no index argument, a bar
+  an `IndexedStack` body pass. Test files are skipped. Not reported: a bar with no index argument, a bar
   inside a widget of another file, a body picked by a conditional or a helper
   method, and a `NavigationRail`.
 - `indexed_stack_no_ticker_mode` reports an `IndexedStack` child that is built
@@ -82,7 +82,10 @@ All three rules report at error severity and judge one file at a time.
   built by `map` or `List.generate`, and a child passed in by name or returned by
   a method.
 - `tab_family_not_cached` reports a `ref.watch` of an auto-dispose family
-  without `ref.keepAlive` in a `TabBarView` child or a swapped tab body. The
+  without `ref.keepAlive` in a `TabBarView` child or a swapped tab body. A
+  `TabBarView` child passes when a `State` of it mixes in
+  `AutomaticKeepAliveClientMixin` and `wantKeepAlive` is not `false`. Test files
+  are skipped. The
   provider, the widget and the tab host must be in the same file, because a
   rule cannot read the body of a provider in another file. A provider that
   passes `ref` to a helper or calls an extension method passes, because the

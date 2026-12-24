@@ -22,6 +22,12 @@ void main() {
       'allowsOtherValueArms': (t) => t.allowsOtherValueArms(),
       'reportsGuardsAndArmsThatDoNotNeedAValue': (t) => t.reportsGuardsAndArmsThatDoNotNeedAValue(),
       'allowsFirstLoadOnlyCondition': (t) => t.allowsFirstLoadOnlyCondition(),
+      'allowsElseOfValueCondition': (t) => t.allowsElseOfValueCondition(),
+      'allowsBranchesInsideValueTest': (t) => t.allowsBranchesInsideValueTest(),
+      'allowsSwitchInsideValueTest': (t) => t.allowsSwitchInsideValueTest(),
+      'allowsArmsThatTakeEveryValue': (t) => t.allowsArmsThatTakeEveryValue(),
+      'allowsDestructuredValueAndNegatedReload': (t) => t.allowsDestructuredValueAndNegatedReload(),
+      'reportsLoaderBesideOtherConditions': (t) => t.reportsLoaderBesideOtherConditions(),
       'allowsTestFiles': (t) => t.allowsTestFiles(),
     },
   );
@@ -318,6 +324,224 @@ Widget view(AsyncValue<int> async) {
   return Items(async.value);
 }
 ''');
+
+  Future<void> allowsElseOfValueCondition() => allows('''
+$_header
+Widget hasValue(AsyncValue<int> async) {
+  if (async.hasValue) {
+    return Items(async.requireValue);
+  } else if (async.isLoading) {
+    return const Loader();
+  }
+  return const Items(null);
+}
+
+Widget local(AsyncValue<int> a) {
+  final v = a.value;
+  if (v != null) {
+    return Items(v);
+  } else if (a.isLoading) {
+    return const Loader();
+  }
+  return const Items(null);
+}
+
+Widget ifCase(AsyncValue<int> async) {
+  if (async case AsyncValue(:final value?)) {
+    return Items(value);
+  } else if (async.isLoading) {
+    return const Loader();
+  }
+  return const Items(null);
+}
+
+Widget valueCase(AsyncValue<int> async) {
+  if (async.value case final value?) {
+    return Items(value);
+  } else {
+    if (async.isLoading) return const Loader();
+  }
+  return const Items(null);
+}
+
+Widget earlierValueCase(AsyncValue<int> async) {
+  if (async.value case final value?) return Items(value);
+  if (async.isLoading) return const Loader();
+  return const Items(null);
+}
+''');
+
+  Future<void> allowsBranchesInsideValueTest() => allows('''
+$_header
+Widget missing(AsyncValue<int> async) {
+  final items = async.value;
+  if (items == null) {
+    if (async.isLoading) {
+      return const Loader();
+    }
+    return const Items(null);
+  }
+  return Items(items);
+}
+
+Widget noValue(AsyncValue<int> async) {
+  if (!async.hasValue) {
+    if (async.isLoading) return const Loader();
+  }
+  return Items(async.value);
+}
+
+Widget earlierSwitch(AsyncValue<int> async) {
+  switch (async) {
+    case AsyncValue(:final value?):
+      return Items(value);
+    default:
+  }
+  if (async.isLoading) return const Loader();
+  return const Items(null);
+}
+
+Widget closure(AsyncValue<int> async) {
+  if (async.hasValue) return Items(async.value);
+  Widget body() {
+    if (async.isLoading) return const Loader();
+    return const Items(null);
+  }
+
+  return body();
+}
+''');
+
+  Future<void> allowsSwitchInsideValueTest() => allows('''
+$_header
+Widget inIf(AsyncValue<int> async) {
+  if (!async.hasValue) {
+    return switch (async) {
+      AsyncLoading() => const Loader(),
+      _ => const Items(null),
+    };
+  }
+  return Items(async.value);
+}
+
+Widget afterReturn(AsyncValue<int> async) {
+  if (async.hasValue) return Items(async.value);
+  switch (async) {
+    case AsyncLoading():
+      return const Loader();
+    default:
+      return const Items(null);
+  }
+}
+
+Widget conditional(AsyncValue<int> async) => async.hasValue
+    ? Items(async.value)
+    : switch (async) {
+        AsyncLoading() => const Loader(),
+        _ => const Items(null),
+      };
+
+Widget collection(AsyncValue<int> async) => Column(
+  children: [
+    if (async.hasValue)
+      Items(async.value)
+    else
+      switch (async) {
+        AsyncLoading() => const Loader(),
+        _ => const Items(null),
+      },
+  ],
+);
+
+Widget nested(AsyncValue<int> async) => switch (async.value) {
+  null => switch (async) {
+    AsyncLoading() => const Loader(),
+    _ => const Items(null),
+  },
+  final value => Items(value),
+};
+''');
+
+  Future<void> allowsArmsThatTakeEveryValue() => allows('''
+$_header
+Widget destructured(AsyncValue<int> async) => switch (async) {
+  AsyncValue(:final value) when value != null => Items(value),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+
+Widget flag(AsyncValue<int> async) => switch (async) {
+  AsyncValue(:final hasValue, :final value) when hasValue => Items(value),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+
+Widget alias(AsyncValue<int> async) => switch (async) {
+  final v when v.hasValue => Items(v.value),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+
+Widget listValue(AsyncValue<List<int>> async) => switch (async) {
+  AsyncValue(value: [...final xs]) => Items(xs),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+
+Widget either(AsyncValue<int> a) => switch (a) {
+  _ when a.hasError || a.hasValue => Items(a.value),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+''');
+
+  Future<void> allowsDestructuredValueAndNegatedReload() => allows('''
+$_header
+Widget destructured(AsyncValue<int> async) {
+  final AsyncValue(:value) = async;
+  if (value == null && async.isLoading) return const Loader();
+  return Items(value);
+}
+
+Widget negated(AsyncValue<int> async) {
+  if (async.isLoading && !(async.isReloading || async.isRefreshing)) return const Loader();
+  return Items(async.value);
+}
+''');
+
+  Future<void> reportsLoaderBesideOtherConditions() => reports(
+    '''
+$_header
+Widget otherBranch(AsyncValue<int> async) {
+  if (async.hasError) {
+    return Items(async.error);
+  } else if (async.isLoading) {
+    return const Loader();
+  }
+  return Items(async.value);
+}
+
+Widget otherTarget(AsyncValue<int> async, AsyncValue<int> other) {
+  if (other.hasValue) {
+    if (async.isLoading) return const Loader();
+  }
+  return Items(async.value);
+}
+
+Widget otherArm(AsyncValue<int> async) => switch (async) {
+  AsyncValue(:final error) when error != null => Items(error),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+
+Widget nullValue(AsyncValue<int> async) => switch (async) {
+  AsyncValue(value: null) => const Items(null),
+  AsyncLoading() => const Loader(),
+  _ => const Items(null),
+};
+''',
+    ['if (async.isLoading)', 'if (async.isLoading)', 'AsyncLoading() =>', 'AsyncLoading() =>'],
+  );
 
   Future<void> allowsTestFiles() async {
     final file = newFile('$testPackageRootPath/test/a_test.dart', '''

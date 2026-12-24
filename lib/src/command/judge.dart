@@ -36,8 +36,8 @@ Future<Map<String, Object?>> judge(
         ),
     ];
     // Every refusal comes before the first library is analyzed.
-    for (final (context, _) in work) {
-      requireResolved(context.contextRoot);
+    for (final (context, paths) in work) {
+      requireResolved(context.contextRoot, paths);
     }
     for (final (context, paths) in work) {
       final libraries = _Libraries(context.currentSession, rules, codes);

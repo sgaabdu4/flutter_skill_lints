@@ -142,4 +142,12 @@ void main() {
 
     await expectRefusal(commandInput([root]), 'package "cleared"');
   });
+
+  test('refuses a nested package that was never resolved', () async {
+    await writeFixtureFile(root, 'example/pubspec.yaml', 'name: example\n');
+    await writeFixtureFile(root, 'example/lib/src/example.dart', 'const none = 0;\n');
+
+    await expectRefusal(commandInput([root]), fixturePath(root, 'example'));
+    await expectRefusal(commandInput([root]), 'dart pub get');
+  });
 }

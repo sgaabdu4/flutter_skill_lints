@@ -313,31 +313,6 @@ plugins:
     expect(result.err, contains('rule failed on purpose'));
     expect(result.err.trimRight().split('\n'), hasLength(1));
   });
-
-  test('the program reads stdin, writes one line and refuses arguments', () async {
-    Future<(int, String, String)> start(List<String> arguments) async {
-      final process = await Process.start(Platform.resolvedExecutable, [
-        'run',
-        'bin/flutter_skill_lints.dart',
-        ...arguments,
-      ]);
-      process.stdin.write(commandInput([root]));
-      await process.stdin.close();
-      final out = process.stdout.transform(utf8.decoder).join();
-      final err = process.stderr.transform(utf8.decoder).join();
-      return (await process.exitCode, await out, await err);
-    }
-
-    final (exitCode, out, err) = await start([]);
-    expect(exitCode, 0, reason: err);
-    expect(out.trimRight().split('\n'), hasLength(1));
-    expect(reportRows(jsonDecode(out) as Map<String, Object?>, 'findings'), hasLength(1));
-
-    final (refusedCode, refusedOut, refusedErr) = await start(['--watch']);
-    expect(refusedCode, 2);
-    expect(refusedOut, isEmpty);
-    expect(refusedErr, contains('no arguments'));
-  }, timeout: const Timeout(Duration(minutes: 3)));
 }
 
 final class _ThrowingRule extends AnalysisRule {

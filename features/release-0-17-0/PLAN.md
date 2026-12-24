@@ -8,7 +8,13 @@ Apps keep data on screen during a reload, tabs keep their state, and images and 
 
 ## Sources + coverage
 
-Sources: issues 144, 145 and 146 of this repository, and the owner's request to release.
+Sources: issues 144, 145 and 146 of this repository — read in full.
+- async_value_switch_over_when hint and loader rule (144): In scope — A loader before the value case reports, and a value test in any usual form passes
+- tab_host_swaps_child, indexed_stack_no_ticker_mode, tab_family_not_cached (145): In scope — A tab host that swaps its child, an `IndexedStack` that leaves hidden tabs running and an uncached tab family report
+- rationale comment of riverpod_feature_notifier_keepalive (145): In scope — A comment no longer excuses an auto-dispose feature notifier
+- image, page, Hero and fold header rules (146): In scope — Images with no decode size, unanimated pushed pages, repeated Hero tags and icon-only fold headers report
+- Android transition, switcher key, motion token and reduced motion rules (146): In scope — Zoom on Android, unkeyed switcher children, literal motion values and moving transitions with no reduced motion check report
+Reviewer: a second reader compared the three issues with the code in three rounds. It named wrong hints, false alarms and quiet passes, and each one is repaired with a test. `.when(` stays with the rule that already bans it, and `useLogicalCacheSize` alone does not count, because Flutter ignores it without a cache size.
 Deliverables: None
 
 ## Repository context
@@ -27,7 +33,9 @@ Authority: The owner approved the release of this version on 24 December 2026.
 
 - [x] A loader before the value case reports, and a value test in any usual form passes → `test/async_loader_rules_test.dart::reportsLoadingArmBeforeDataArm`.
 - [x] A tab host that swaps its child, an `IndexedStack` that leaves hidden tabs running and an uncached tab family report → `test/tab_rules_test.dart::reportsBodyIndexedFromList`.
-- [x] A comment no longer excuses an auto-dispose feature notifier → `test/source_scanner_rules_test/source_scanner_rules_part_03.dart::_reportsCommentedEphemeralNotifier`.
+- [x] A comment no longer excuses an auto-dispose feature notifier → `test/source_scanner_rules_test/source_scanner_rules_part_03.dart::test_reportsCommentedEphemeralNotifier`.
+- [x] Images with no decode size, unanimated pushed pages, repeated Hero tags and icon-only fold headers report → `test/smooth_widget_source_rules_test.dart::reports a network image with no decode size`.
+- [x] Zoom on Android, unkeyed switcher children, literal motion values and moving transitions with no reduced motion check report → `test/motion_source_rules_test.dart::reports zoom mapped to Android`.
 - [x] The command refuses input that would hide findings, such as an unresolved package → `test/command_refusal_test.dart::refuses a nested package that was never resolved`.
 - [x] The command finds what the plugin reports → `integration_test/command_plugin_parity_test.dart::the command finds what the plugin reports through dart analyze`.
 - [x] The options files of a project cannot switch a rule off → `test/command_report_test.dart::gives the same bytes whatever the analysis options files say`.

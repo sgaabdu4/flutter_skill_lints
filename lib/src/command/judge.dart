@@ -6,6 +6,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:flutter_skill_lints/src/command/contexts.dart';
 import 'package:flutter_skill_lints/src/command/ignore_comments.dart';
+import 'package:flutter_skill_lints/src/command/in_order.dart';
 import 'package:flutter_skill_lints/src/command/library_rules.dart';
 import 'package:flutter_skill_lints/src/command/refusal.dart';
 import 'package:flutter_skill_lints/src/command/request.dart';
@@ -39,12 +40,18 @@ Future<Map<String, Object?>> judge(
     for (final (context, paths) in work) {
       requireResolved(context.contextRoot, paths);
     }
-    for (final (context, paths) in work) {
-      final libraries = _Libraries(context.currentSession, rules, codes, files);
-      for (final path in paths) {
-        findings.addAll(await libraries.judge(path));
-      }
-    }
+    final judges = [
+      for (final (context, paths) in work)
+        (_Libraries(context.currentSession, rules, codes, files), paths),
+    ];
+    await inOrder(
+      [
+        for (final (libraries, paths) in judges)
+          for (final path in paths) (libraries, path),
+      ],
+      (step) async => findings.addAll(await step.$1.judge(step.$2)),
+      reason: 'Rules keep state for one library at a time, and one library judges its parts too.',
+    );
   } finally {
     await collection.dispose();
   }

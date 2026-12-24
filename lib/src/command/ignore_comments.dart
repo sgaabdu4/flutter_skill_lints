@@ -16,7 +16,7 @@ final _separator = RegExp(r'[ \t\r\n]*,');
 
 typedef _Ignored = ({String? type, String? plugin, String? name});
 
-/// The `// ignore:` and `// ignore_for_file:` comments of one unit, read as the analyzer reads them.
+/// The line and file ignore comments of one unit, read as the analyzer reads them.
 final class IgnoreComments {
   IgnoreComments(ResolvedUnitResult result) : _lines = result.lineInfo {
     for (var token = result.unit.beginToken; ; token = token.next!) {

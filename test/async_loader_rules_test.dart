@@ -19,6 +19,8 @@ void main() {
       'allowsIsLoadingReturnAfterValueTest': (t) => t.allowsIsLoadingReturnAfterValueTest(),
       'leavesWhenCallsToTheSwitchRule': (t) => t.leavesWhenCallsToTheSwitchRule(),
       'allowsValueTestsHeldInLocals': (t) => t.allowsValueTestsHeldInLocals(),
+      'allowsValueTestsOnPatternVariables': (t) => t.allowsValueTestsOnPatternVariables(),
+      'reportsPatternVariablesWithNoValueTest': (t) => t.reportsPatternVariablesWithNoValueTest(),
       'allowsOtherValueArms': (t) => t.allowsOtherValueArms(),
       'reportsGuardsAndArmsThatDoNotNeedAValue': (t) => t.reportsGuardsAndArmsThatDoNotNeedAValue(),
       'allowsFirstLoadOnlyCondition': (t) => t.allowsFirstLoadOnlyCondition(),
@@ -227,6 +229,79 @@ void save(AsyncValue<int> items) {
   if (items.isLoading) return;
 }
 ''');
+
+  Future<void> allowsValueTestsOnPatternVariables() => allows('''
+$_header
+Widget condition(AsyncValue<int> p, AsyncValue<int> q) {
+  final (a, b) = (p, q);
+  if (a.isLoading && !a.hasValue) return const Loader();
+  if (b.value == null && b.isLoading) return const Loader();
+  return Items(a.value);
+}
+
+Widget earlier(AsyncValue<int> p, AsyncValue<int> q) {
+  final (a, _) = (p, q);
+  if (a.hasValue) return Items(a.value);
+  if (a.isLoading) return const Loader();
+  return Items(null);
+}
+
+Widget caseClause(AsyncValue<int> p, AsyncValue<int> q) {
+  final (a, _) = (p, q);
+  if (a.value case final value?) return Items(value);
+  if (a.isLoading) return const Loader();
+  return Items(null);
+}
+
+Widget guard(AsyncValue<int> p, AsyncValue<int> q) {
+  final (a, _) = (p, q);
+  return switch (a) {
+    _ when a.hasValue => Items(a.value),
+    AsyncLoading() => const Loader(),
+    _ => Items(null),
+  };
+}
+
+Widget named(({AsyncValue<int> first}) record) {
+  final (:first) = record;
+  if (first.isLoading && !first.hasValue) return const Loader();
+  return Items(first.value);
+}
+
+Widget bound(AsyncValue<int> p) {
+  if (p case final a) {
+    if (a.isLoading && !a.hasValue) return const Loader();
+  }
+  return Items(p.value);
+}
+
+Widget arm(AsyncValue<int> p) {
+  switch (p) {
+    case final a:
+      if (a.isLoading && !a.hasValue) return const Loader();
+      return Items(a.value);
+  }
+}
+''');
+
+  Future<void> reportsPatternVariablesWithNoValueTest() => reports(
+    '''
+$_header
+Widget plain(AsyncValue<int> p, AsyncValue<int> q) {
+  final (a, _) = (p, q);
+  if (a.isLoading) return const Loader();
+  return Items(a.value);
+}
+
+Widget other(AsyncValue<int> p, AsyncValue<int> q) {
+  final (c, b) = (p, q);
+  if (b.hasValue) return Items(b.value);
+  if (c.isLoading) return const Loader();
+  return Items(c.value);
+}
+''',
+    ['if (a.isLoading)', 'if (c.isLoading)'],
+  );
 
   Future<void> leavesWhenCallsToTheSwitchRule() => allows('''
 $_header

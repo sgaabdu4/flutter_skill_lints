@@ -73,12 +73,12 @@ GuardedPattern? _loaderArm(Expression scrutinee, List<_Arm> arms) {
     final guard = pattern.whenClause?.expression;
     if (guard != null &&
         alternatives.any(_isCatchAll) &&
-        _requiresValue(guard, scrutinee.toSource())) {
+        _requiresValue(guard, _targetOf(scrutinee))) {
       return null;
     }
     final matchesLoading = guard == null
         ? alternatives.any(_isLoadingPattern)
-        : _isLoadingWithoutValueTest(guard, scrutinee.toSource());
+        : _isLoadingWithoutValueTest(guard, _targetOf(scrutinee));
     if (matchesLoading && _isLoader(result)) return pattern;
   }
   return null;
@@ -190,7 +190,7 @@ String _targetOf(Expression expression) {
   while (node != null) {
     final parent = node.parent;
     switch (parent) {
-      case PatternField(:final effectiveName) when field == null:
+      case PatternField(parent: ObjectPattern(), :final effectiveName) when field == null:
         field = effectiveName;
         node = parent.parent;
       case ParenthesizedPattern() ||
@@ -302,8 +302,9 @@ bool _isLoadingWithoutValueTest(Expression condition, String target) =>
     !_testsValue(condition, target) &&
     !_isFirstLoadOnly(condition, target) &&
     _operands(condition).any((operand) {
-      final source = operand.toSource();
-      return source == '$target.isLoading' || source == '$target.isReloading';
+      if (operand is SimpleIdentifier) return false;
+      final member = _member(operand);
+      return member == (target, 'isLoading') || member == (target, 'isReloading');
     });
 
 bool _returnsLoaderWhileLoading(IfStatement node) {
@@ -314,11 +315,12 @@ bool _returnsLoaderWhileLoading(IfStatement node) {
       _ => null,
     };
     if (target == null || !isRiverpodAsyncValue(target.staticType)) continue;
-    if (!_isLoadingWithoutValueTest(node.expression, target.toSource())) continue;
+    final source = _targetOf(target);
+    if (!_isLoadingWithoutValueTest(node.expression, source)) continue;
     final branch = node.thenStatement;
     final statements = branch is Block ? branch.statements : [branch];
     return statements.whereType<ReturnStatement>().any((s) => _isLoader(s.expression)) &&
-        !_isValueHandledAround(node, target.toSource());
+        !_isValueHandledAround(node, source);
   }
   return false;
 }

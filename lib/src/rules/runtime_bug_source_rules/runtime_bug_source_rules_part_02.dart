@@ -100,17 +100,9 @@ final List<ScannerRule> _runtimeBugSourceRulesPart2 = [
     ),
     description: 'Flags long Duration literals in UI/notifier/app-flow debounce, Timer, Future.delayed, animation, and transition contexts while ignoring tests, repositories, datasources, services, retry/backoff, rest timers, reminders, and sync/backfill settle timers.',
     scan: (reporter, context) {
-      if (!_isUserVisibleLatencyPath(context)) return;
       for (var i = 0; i < context.source.length; i++) {
-        final line = context.source.masked[i];
-        final durationMs = _durationLiteralMs(line);
-        if (durationMs == null) continue;
-        final window = _durationWindow(context, i);
-        if (!_userVisibleDelaySignal.hasMatch(window)) continue;
-        if (_backgroundDurationExemption.hasMatch(window)) continue;
-        final budgetMs = _userVisibleDurationBudgetMs(window);
-        if (durationMs <= budgetMs) continue;
-        final column = line.indexOf('Duration(');
+        if (!isUserVisibleDurationTooLong(context, i)) continue;
+        final column = context.source.masked[i].indexOf('Duration(');
         reporter.report(context, i, column < 0 ? 0 : column);
       }
     },

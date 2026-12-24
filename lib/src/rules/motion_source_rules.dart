@@ -98,18 +98,28 @@ final List<ScannerRule> motionSourceRules = [
         'Flags a file with a slide, scale or rotation transition that reads no motion setting.',
     scan: (reporter, context) {
       if (context.isTestFile) return;
-      final moving = constructionsIn(context.unit)
-          .where((it) => _movingTransitions.contains(flutterClassName(it)))
-          .firstOrNull;
+      final moving = constructionsIn(context.unit).where(_moves).firstOrNull;
       if (moving == null || _readsMotionSetting(context.unit)) return;
       reporter.reportOffset(context, moving.node.offset);
     },
   ),
 ];
 
-const _movingTransitions = {'SlideTransition', 'ScaleTransition', 'RotationTransition'};
+const _movingTransitions = {
+  'SlideTransition': 'position',
+  'ScaleTransition': 'scale',
+  'RotationTransition': 'turns',
+};
 
-final _motionSettingName = RegExp('reducemotion|disableanimations', caseSensitive: false);
+bool _moves(Construction transition) {
+  final animationName = _movingTransitions[flutterClassName(transition)];
+  if (animationName == null) return false;
+  final animation = argumentOf(transition, animationName);
+  return animation == null ||
+      flutterClassName(constructionOf(animation)) != 'AlwaysStoppedAnimation';
+}
+
+final _motionSettingName = RegExp('reduced?motion|disableanimations', caseSensitive: false);
 
 bool _readsMotionSetting(CompilationUnit unit) =>
     allNodes(unit)
@@ -147,7 +157,9 @@ Expression? _unkeyedChild(Expression child, ChangingValues changing) {
   final branches = _branches(child).toList();
   final widgets = [for (final branch in branches) ?_keyedWidget(branch)];
   if (branches.length == 1) {
-    return widgets.length == 1 && widgets.single.key == null && changing.isAnyStateRead(child)
+    return widgets.length == 1 &&
+            widgets.single.key == null &&
+            _changesContent(widgets.single.node, changing)
         ? widgets.single.node
         : null;
   }
@@ -158,6 +170,19 @@ Expression? _unkeyedChild(Expression child, ChangingValues changing) {
     if (twin) return widget.node;
   }
   return null;
+}
+
+const _styleNames = {'color', 'style', 'size'};
+
+/// A new color, style or size of an Icon or Text is not new content to switch to.
+bool _changesContent(Expression child, ChangingValues changing) {
+  final widget = constructionOf(child);
+  if (widget == null || !const {'Icon', 'Text'}.contains(flutterClassName(widget))) {
+    return changing.isAnyStateRead(child);
+  }
+  return widget.arguments.arguments
+      .where((it) => it is! NamedArgument || !_styleNames.contains(it.name.lexeme))
+      .any((it) => changing.isAnyStateRead(it.argumentExpression));
 }
 
 Iterable<Expression> _branches(Expression expression) sync* {
@@ -178,6 +203,8 @@ Iterable<Expression> _branches(Expression expression) sync* {
 ({Expression node, String? key})? _keyedWidget(Expression expression) {
   final widget = constructionOf(expression);
   if (widget == null || widget.element.isFactory) return null;
+  // An implicitly animated widget animates its own change.
+  if (_implicitAnimationChecker.isSuperOf(widget.element.enclosingElement)) return null;
   final forwardsKey = widget.element.formalParameters.any(
     (parameter) => parameter.name == 'key' && parameter is SuperFormalParameterElement,
   );

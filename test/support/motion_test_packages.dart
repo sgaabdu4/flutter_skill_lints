@@ -34,7 +34,7 @@ class ValueNotifier<T> {
 ValueNotifier<T> useState<T>(T initial) => ValueNotifier<T>(initial);
 
 class Text extends Widget {
-  const Text(String data, {super.key});
+  const Text(String data, {super.key, TextStyle? style});
 }
 class IconData {
   const IconData(int codePoint);
@@ -43,7 +43,10 @@ class Icons {
   static const IconData expandMore = IconData(1);
 }
 class Icon extends Widget {
-  const Icon(IconData icon, {super.key});
+  const Icon(IconData icon, {super.key, Object? color, double? size});
+}
+class TextStyle {
+  const TextStyle();
 }
 class SizedBox extends Widget {
   const SizedBox({super.key, double? height, Widget? child});
@@ -142,6 +145,9 @@ class Interval extends Curve {
 }
 class Animation<T> {
   const Animation();
+}
+class AlwaysStoppedAnimation<T> extends Animation<T> {
+  const AlwaysStoppedAnimation(T value);
 }
 class TickerProvider {}
 class AnimationController extends Animation<double> {

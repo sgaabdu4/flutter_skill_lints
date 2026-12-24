@@ -331,7 +331,9 @@ final List<ScannerRule> _riverpodSourceRulesPart1 = [
     code: const LintCode(
       'async_value_switch_over_when',
       'Match AsyncValue with a switch, not when/map.',
-      correctionMessage: 'Use switch (value) { AsyncData(:final value) => ..., AsyncError(:final error) => ..., AsyncLoading() => ... }.',
+      correctionMessage:
+          'Use switch (value) { AsyncValue(hasValue: true, :final requireValue) => ..., '
+          'AsyncError(:final error) => ..., _ => ... }.',
       severity: DiagnosticSeverity.ERROR,
     ),
     description: 'Flags Riverpod AsyncValue when/maybeWhen/whenOrNull/map/maybeMap/mapOrNull calls so the Flutter skill violation is shown during analysis.',

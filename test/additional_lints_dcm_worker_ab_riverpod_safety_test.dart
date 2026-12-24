@@ -354,7 +354,7 @@ String label(AsyncValue<String> value) {
         correctionContains:
             'Use AsyncValue(hasValue: true, :final requireValue) '
             '(or :final requireValue? for nullable T) to keep data during a reload, '
-            'or handle AsyncLoading and AsyncError branches explicitly.',
+            'or handle AsyncError and end with _ for loading.',
       ),
     ]);
   }

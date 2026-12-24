@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/file_system/physical_file_system.dart';
-import 'package:flutter_skill_lints/src/command/analyzer_internals.dart';
 import 'package:flutter_skill_lints/src/command/refusal.dart';
+import 'package:flutter_skill_lints/src/command/version.dart';
+import 'package:package_config/package_config.dart';
 
 final _paths = PhysicalResourceProvider.INSTANCE.pathContext;
 final _sdkVersion = RegExp(r'^(\d+)\.(\d+)\.');
@@ -66,12 +67,9 @@ String _root(String path) {
 void _requirePackageConfig(String root) {
   var folder = root;
   while (true) {
-    final config = PhysicalResourceProvider.INSTANCE.getFile(
-      _paths.join(folder, '.dart_tool', 'package_config.json'),
-    );
-    if (config.exists) {
-      final packages = parsePackageConfigJsonFile(PhysicalResourceProvider.INSTANCE, config);
-      if (packages.packages.isNotEmpty) return;
+    final config = File(_paths.join(folder, '.dart_tool', 'package_config.json'));
+    if (config.existsSync()) {
+      if (_listsAPackage(config)) return;
       throw CommandRefusal('no package listed in ${config.path}; run "dart pub get"');
     }
     final parent = _paths.dirname(folder);
@@ -79,6 +77,15 @@ void _requirePackageConfig(String root) {
       throw CommandRefusal('no .dart_tool/package_config.json for root $root; run "dart pub get"');
     }
     folder = parent;
+  }
+}
+
+// The analyzer reads a config it cannot parse as an empty one, which would hide findings.
+bool _listsAPackage(File config) {
+  try {
+    return PackageConfig.parseString(config.readAsStringSync(), config.uri).packages.isNotEmpty;
+  } catch (_) {
+    return false;
   }
 }
 
@@ -93,10 +100,10 @@ String _sdk(String path) {
   if (match == null) throw CommandRefusal('no Dart SDK version at $sdk');
   final major = int.parse(match.group(1)!);
   final minor = int.parse(match.group(2)!);
-  final known = ExperimentStatus.currentVersion;
-  if (major > known.major || (major == known.major && minor > known.minor)) {
+  final (knownMajor, knownMinor) = analyzerLanguageVersion;
+  if (major > knownMajor || (major == knownMajor && minor > knownMinor)) {
     throw CommandRefusal(
-      'Dart SDK $version is newer than this build knows (${known.major}.${known.minor})',
+      'Dart SDK $version is newer than this build knows ($knownMajor.$knownMinor)',
     );
   }
   return sdk;

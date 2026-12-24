@@ -141,12 +141,92 @@ plugins:
 ''';
     await writeFixtureFile(root, 'analysis_options.yaml', options);
     await writeFixtureFile(root, 'lib/analysis_options.yaml', options);
+    await writeFixtureFile(root, 'lib/deep/er/analysis_options.yaml', options);
     await writeFixtureFile(root, 'packages/inner/analysis_options.yaml', options);
 
     final with_ = await runFixtureCommand(input);
 
     expect(reportRows(decodeReport(with_), 'findings'), hasLength(2));
     expect(with_.out, without.out);
+  });
+
+  test('lets a rule that reads the options files see them as they are', () async {
+    const rules = ['flutter_skill_project_config'];
+    Future<List<Object?>> broken() async => [
+      for (final row in reportRows(await report(rules: rules), 'findings')) row['rule'],
+    ];
+    expect(await broken(), isNot(contains('cfg_strict_analysis')));
+
+    await writeFixtureFile(root, 'analysis_options.yaml', 'linter:\n  rules: []\n');
+
+    expect(await broken(), contains('cfg_strict_analysis'));
+  });
+
+  test('reads ignore comments as the analyzer reads them', () async {
+    const hiding = [
+      '// ignore: avoid_null_bang',
+      '//ignore:AVOID_NULL_BANG',
+      '/// ignore: avoid_null_bang',
+      '// ignore: other, avoid_null_bang',
+      '// ignore: avoid_null_bang because',
+      '// ignore: flutter_skill_lints/avoid_null_bang',
+      '// ignore: other/avoid_null_bang, avoid_null_bang',
+      '// ignore: Type = LINT',
+      '// ignore: avoid_null_bang,',
+    ];
+    const showing = [
+      '// ignore: other avoid_null_bang',
+      '// ignore: avoid_null_bang.',
+      '// ignore: Flutter_skill_lints/avoid_null_bang',
+      '// ignore: other/avoid_null_bang',
+      '// ignore: type=warning',
+      '// ignore: type, avoid_null_bang',
+      '// ignore : avoid_null_bang',
+      '// see ignore: avoid_null_bang',
+      '// ignore: , avoid_null_bang',
+      '/* ignore: avoid_null_bang */',
+      "const s = '// ignore: avoid_null_bang';",
+    ];
+    final comments = [...hiding, ...showing];
+    await writeFixtureFile(
+      root,
+      'lib/fixture.dart',
+      [
+        for (final (index, comment) in comments.indexed)
+          '$comment\nint f$index(List<int>? v) => v!.first;\n',
+      ].join(),
+    );
+    await writeFixtureFile(root, 'lib/whole.dart', '$_bang///ignore_for_file: avoid_null_bang\n');
+
+    final result = await report();
+
+    expect(
+      [for (final row in reportRows(result, 'ignored')) row['line']],
+      [for (var index = 0; index < hiding.length; index++) index * 2 + 2],
+    );
+    expect(reportRows(result, 'findings'), hasLength(comments.length + 1));
+  });
+
+  test('judges a part in its library, and a part that no library lists alone', () async {
+    await writeFixtureFile(root, 'lib/fixture.dart', "part 'listed.dart';\n$_bang");
+    await writeFixtureFile(
+      root,
+      'lib/listed.dart',
+      "part of 'fixture.dart';\nint b(List<int>? v) => v!.first;\n",
+    );
+    await writeFixtureFile(
+      root,
+      'lib/orphan.dart',
+      "part of 'nowhere.dart';\nint c(List<int>? v) => v!.first;\n",
+    );
+
+    final result = await report();
+
+    expect(places(result, 'findings'), [
+      'lib/fixture.dart:2:29',
+      'lib/listed.dart:2:25',
+      'lib/orphan.dart:2:25',
+    ]);
   });
 
   test('judges build and nested packages, and skips hidden folders and other places', () async {

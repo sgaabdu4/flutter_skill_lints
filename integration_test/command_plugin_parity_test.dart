@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_skill_lints/src/command/judge.dart';
+import 'package:flutter_skill_lints/src/command/plugin_rules.dart';
 import 'package:test/test.dart';
 
 import '../test/support/command_fixture.dart';

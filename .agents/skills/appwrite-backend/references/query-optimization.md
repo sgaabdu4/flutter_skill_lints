@@ -217,7 +217,9 @@ The concepts are shared, but method casing differs by SDK.
 | OR                 | `Query.or()`               | `Query.or_queries()`         |
 | AND                | `Query.and()`              | `Query.and_queries()`        |
 
-Python SDK calls should use keyword arguments:
+## SDK Call Style
+
+Every TypeScript, Python and Dart SDK call, not only queries: TypeScript object parameters, Python keyword arguments, Dart named parameters. Positional only when matching existing code or on explicit request. Official guide examples that pass positional arguments do not change this. Python:
 
 ```python
 rows = tables_db.list_rows(
@@ -257,6 +259,10 @@ final results = await tablesDB.listRows(
 **Nest limit:** 3 levels max
 
 ---
+
+## Joins and Aggregations
+
+`Query.join`/`leftJoin`, `count`/`sum`/`avg`/`min`/`max` and `groupBy`/`having`/`distinct` return joined rows or totals in one `listRows` call, not N reads plus client-side math (as in `official/appwrite-typescript/guide.md`, Query Methods; its `Query.offset` and fixed `Query.limit` maximum do not apply here: page with cursors and read limits from the deployed server). Use them only when the installed SDK exports them and the deployed server accepts them. Cloud: `node-appwrite` `31.0.0`+ has them; that SDK release targets the server version Cloud ran when it shipped (`2.5`), and its README warns that self-hosted releases can lag Cloud. Self-hosted: use them only when the release-matched SDK pin for that server exports them and the server accepts them; the `2.0.0`–`2.6.2` Node pin `29.0.0` does not export them, and server support across `2.0.0`–`2.6.2` was not checked. Dart and Python pins: not checked, so check the installed SDK first. Otherwise expand relationships with `Query.select` ([relationships.md](relationships.md)) or keep a counter with [atomic-operators.md](atomic-operators.md).
 
 ## Query Limits
 

@@ -85,12 +85,13 @@ exec uvx mcp-server-appwrite "$@"
 
 ## Harness Wiring
 
-Claude and Codex each point to the launcher; on Cloud each carries the remote URL instead.
+Claude, Codex and Antigravity each point to the launcher; on Cloud each carries the remote URL instead.
 
-| Harness     | Committed file       | Shape                                                                                                                                                |
-| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `.mcp.json`          | `mcpServers.appwrite` = `"type": "stdio"` + `"command": "./scripts/appwrite-mcp"`                                                                    |
-| Codex       | `.codex/config.toml` | `[mcp_servers.appwrite]` + `command = "./scripts/appwrite-mcp"`; loads only when the repository is trusted, and overrides a same-named global server |
+| Harness     | Committed file            | Shape                                                                                                                                                                                                                                                |
+| ----------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `.mcp.json`               | `mcpServers.appwrite` = `"type": "stdio"` + `"command": "./scripts/appwrite-mcp"`                                                                                                                                                                    |
+| Codex       | `.codex/config.toml`      | `[mcp_servers.appwrite]` + `command = "./scripts/appwrite-mcp"`; loads only when the repository is trusted, and overrides a same-named global server                                                                                                 |
+| Antigravity | `.agents/mcp_config.json` | `mcpServers.appwrite` = `"command": "./scripts/appwrite-mcp"` with no `"type"` field (Cloud: `"url"`); the command runs from the folder the session opened in, so open sessions at the repository root, and a new server loads only in a new session |
 - Committed configs carry relative paths only; absolute home paths, emails, project IDs, and keys stay out.
 - Codex trust is per machine: the repository path needs `[projects."<absolute-repo>"] trust_level = "trusted"` in `~/.codex/config.toml`, written by answering yes on first run in that directory. Untrusted repository = project file silently ignored.
 - `codex mcp add` writes the global `~/.codex/config.toml` and leaks one repository's server into every other repository; prefer the project file and keep the global command only as a documented fallback.
@@ -123,7 +124,7 @@ Claude and Codex each point to the launcher; on Cloud each carries the remote UR
 1. Name the branch first: print the deployed endpoint and state Cloud or self-hosted before writing any config.
 2. Self-hosted: drive the launcher over stdio by hand: send `initialize`, confirm `serverInfo` returns and the startup log names the deployed endpoint. Send `tools/list` and report the actual tool names.
 3. Cloud: authenticate the hosted server (Claude Code `/mcp` → appwrite → **Authenticate**, or `claude mcp login appwrite --no-browser`; Codex `codex mcp login appwrite`) → call read-only `appwrite_get_context` → it lists the target project ID, and that project's `region` = the endpoint's `<REGION>` in `https://<REGION>.cloud.appwrite.io/v1`. Report the actual tool names.
-4. Confirm registration per harness (`claude mcp list`, `codex mcp list` from inside the repository); declare which harnesses were verified live and which were configured from documentation only.
+4. Confirm registration per harness (`claude mcp list`, `codex mcp list` from inside the repository, Antigravity `/mcp` in a session opened at the repository root); declare which harnesses were verified live and which were configured from documentation only.
 5. Prove Codex isolation: the server resolves inside the repository and `codex mcp get appwrite` fails in an unrelated repository.
 6. Scan every new file for secrets before commit.
 7. `PASS` = branch proven + stdio handshake (self-hosted) or authenticated context read (Cloud) against the deployed endpoint + per-harness registration stated + no secret in a committed file.

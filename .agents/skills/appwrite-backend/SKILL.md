@@ -1,10 +1,10 @@
 ---
 name: appwrite-backend
-description: Appwrite SDK development, self-hosting, and MCP-only agent operations, including production migrations, destructive account/data erasure, and MCP server wiring for Claude and Codex.
+description: Appwrite SDK development, self-hosting, and MCP-only agent operations, including production migrations, destructive account/data erasure, and MCP server wiring for Claude, Codex and Antigravity.
 license: MIT
 metadata:
   author: sgaabdu4
-  version: "2.1.7"
+  version: "2.2.0"
   tags: appwrite, backend, baas, dart, python, typescript
 ---
 
@@ -16,8 +16,7 @@ Load the owner before acting. Unlisted detail = read the owner, never infer.
 
 | Trigger | Owner |
 |---|---|
-| Any agent operation against Appwrite, MCP server setup, or Appwrite documentation lookup | [mcp-servers](references/mcp-servers.md) |
-| API key creation or scope choice | [mcp-servers](references/mcp-servers.md) |
+| Any agent operation against Appwrite, MCP server setup, Appwrite documentation lookup, API key creation or scope choice | [mcp-servers](references/mcp-servers.md) |
 | Production schema/data/ACL/function cutover | [production-migrations](references/production-migrations.md) + [transactions](references/transactions.md) when writes share a transaction |
 | TablesDB transaction or cross-service consistency | [transactions](references/transactions.md) + [permissions](references/permissions.md) when ACLs change |
 | Permanent account/subject-data erasure across TablesDB, Auth, Storage, provider data, or retained audit evidence | [destructive-erasure](references/destructive-erasure.md) + [transactions](references/transactions.md) |
@@ -36,8 +35,7 @@ Load the owner before acting. Unlisted detail = read the owner, never infer.
 | Team, membership, or multi-tenancy | [teams](references/teams.md) |
 | Upload, download, preview, transform, bucket config | [storage-files](references/storage-files.md) |
 | Function authoring, handler, runtime, cold start, env vars | [functions](references/functions.md) |
-| Function events, schedules, idempotency, binary payloads, CI/CD | [functions-advanced](references/functions-advanced.md) |
-| Function execution SDK model or response-format parsing failure, execution mode, response retrieval or execution timeout | [functions-advanced](references/functions-advanced.md) |
+| Function events, schedules, idempotency, binary payloads, CI/CD; Function execution SDK model or response-format parsing failure, execution mode, response retrieval or execution timeout | [functions-advanced](references/functions-advanced.md) |
 | Realtime subscription, channel, presence, event filtering | [realtime](references/realtime.md) |
 | Push, email, or SMS delivery | [messaging](references/messaging.md) |
 | Outbound event delivery to an external system | [webhooks](references/webhooks.md) |
@@ -49,6 +47,8 @@ Load the owner before acting. Unlisted detail = read the owner, never infer.
 | Self-hosted install, config, security, scaling, SDK version pins | [self-hosting](references/self-hosting.md) |
 | Self-hosted backup, restore, upgrade, data-loss incident | [self-hosting-ops](references/self-hosting-ops.md) |
 | Health check, queue depth, uptime monitoring | [health](references/health.md) |
+| SDK code in one language | `references/official/appwrite-<language>/guide.md`: typescript, dart, python, kotlin, swift, go, php, ruby, rust, dotnet; ours: exact pins, cursor pages, `Query.select`, bulk writes, [all differences](references/official-differences.md); agent operations only via MCP (Invariant 1), never the CLI or Zero (safety) |
+| Appwrite CLI in a CI job | [official](references/official/appwrite-cli/guide.md); ours: pinned CLI, table pushes only, deletion preflight per [schema-management](references/schema-management.md); agents never run the CLI (safety) |
 
 ## Invariants
 
@@ -60,7 +60,7 @@ Load the owner before acting. Unlisted detail = read the owner, never infer.
 6. **Bind limits to the deployed target** — page size, bulk rows/request, transaction operations, and `Query.equal()` value cap come from the deployed server source/config, never from memory.
 7. **Choose execution mode by the required result** — response data → synchronous `createExecution` within its 30-second limit. Async background work → bounded status monitoring + source-of-truth reconciliation; execution polling/realtime cannot return the response body or headers. Long-running results need an authorized durable result read. Report destructive failure only after reconciliation proves the entity still exists. Consume synchronous responses directly; ambiguous status/`404` → reconcile before retrying. Use [functions-advanced](references/functions-advanced.md).
 8. **Prove destructive scope** — schema/access contraction requires complete live inventory + exact approved resource IDs + backup/recovery proof. Missing fields, incomplete pagination, or unknown access effects fail closed. Use [production-migrations](references/production-migrations.md).
-9. **Stage production migrations** — additive expand → type-aware resumable backfill → compatible deployment → contract/read-back → consumer activation. Partial data/schema never activates downstream code. Use [production-migrations](references/production-migrations.md).
+9. **Stage production migrations** — additive expand → type-aware resumable backfill → compatible deployment → contract/read-back → consumer activation. Partial data/schema never activates downstream code.
 10. **Preserve write intent before optimizing** — update-only work never routes through `upsertRow`/`upsertRows`; a pre-read, existence check, or full payload does not remove create-on-missing semantics. Same patch across rows → `updateRows`; heterogeneous per-row updates → `createOperations` with `action: update` inside the verified transaction budget, or redesign. Transaction pressure never authorizes upsert. Use [bulk-operations](references/bulk-operations.md).
 11. **Batch collection writes before coding** — target count can exceed one or is data-dependent → inventory the full mutation set + deployed limits before implementation. Compatible server bulk method exists → per-row write loop is forbidden. Bulk is unsupported → complete operation budget + atomic late-failure proof required. Full plan over cap → redesign or resumable fixed-point workflow; never split one atomic invariant across committed batches. Use [bulk-operations](references/bulk-operations.md) + [transactions](references/transactions.md).
 12. **Preserve failure causality** — cleanup, compensation, or rollback failure never replaces the primary exception. Retain both errors + stack traces + execution/transaction IDs, report the operation failed, then reconcile the exact postcondition. Use [transactions](references/transactions.md).
@@ -76,11 +76,5 @@ Load the owner before acting. Unlisted detail = read the owner, never infer.
 | Dart server/Functions | `dart_appwrite` |
 | Python server/Functions | `appwrite` |
 
-- Call style: TypeScript object parameters, Python keyword arguments, Dart named parameters. Positional only when matching existing code or on explicit request.
-- Client SDKs use account sessions and user-scoped APIs. Server SDKs use API keys. SSR uses two clients: a reusable admin client for session creation, and a per-request session client via `setSession(...)` — never shared.
+- Call style → [query-optimization](references/query-optimization.md#sdk-call-style); SSR clients → [authentication](references/authentication.md).
 - Cloud project endpoint = `https://<REGION>.cloud.appwrite.io/v1`.
-- Initialize clients outside warm Function handlers where the runtime allows.
-
-## Resources
-
-Docs <https://appwrite.io/docs> · API <https://appwrite.io/docs/apis/rest> · SDKs <https://github.com/appwrite>

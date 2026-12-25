@@ -172,7 +172,6 @@ def get_user():
         .set_endpoint('https://<REGION>.cloud.appwrite.io/v1')
         .set_project('PROJECT_ID')
         .set_session(session)
-        .set_forwarded_user_agent(request.headers.get('user-agent'))
     )
 
     return Account(session_client).get().to_dict()
@@ -188,9 +187,9 @@ callback `userId` + `secret` with `create_session(...)` and set the same
 
 Use exact cookie name: `a_session_<PROJECT_ID>`. Generic `session` cookie breaks Appwrite SSR patterns.
 
-Use admin client to create session or call privileged APIs. Use per-request session client to read user-scoped data.
+Client SDKs use account sessions and user-scoped APIs. Server SDKs use API keys. SSR uses two clients: a reusable admin client for session creation, and a per-request session client via `setSession(...)` — never shared. The optional step below makes the session-creating admin client per request instead. Privileged APIs go through the reusable admin client; user-scoped reads go through the session client.
 
-Forward browser user agent on session client for debug + security context.
+Optional: to record the browser on the session, make the session-creating admin client inside the request handler instead of using the reusable one (same endpoint, project and key), and call `setForwardedUserAgent(...)` on it before it creates the session. The server reads that header only from API-key requests (server `Request::getUserAgent`, same in `1.9.6` and `2.6.2`), so on the session client it does nothing; on the reusable admin client it leaks into other users' requests. Same as `official/appwrite-python/guide.md` (SSR section).
 
 ```dart
 final adminClient = Client()
@@ -205,7 +204,6 @@ final sessionClient = Client()
 
 if (session != null) {
     sessionClient.setSession(session);
-    sessionClient.setForwardedUserAgent(request.headers['user-agent']);
 }
 ```
 
@@ -217,7 +215,6 @@ session_client = Client().set_endpoint('https://<REGION>.cloud.appwrite.io/v1').
 
 if session:
     session_client.set_session(session)
-    session_client.set_forwarded_user_agent(request.headers.get('user-agent'))
 ```
 
 ```typescript
@@ -228,7 +225,6 @@ const sessionClient = new Client().setEndpoint('https://<REGION>.cloud.appwrite.
 
 if (session) {
   sessionClient.setSession(session);
-  sessionClient.setForwardedUserAgent(req.headers['user-agent']);
 }
 ```
 

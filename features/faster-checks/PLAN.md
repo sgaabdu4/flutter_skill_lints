@@ -1,6 +1,6 @@
 # Run the package checks beside the tests
 
-Status: In progress
+Status: Complete
 
 ## Outcome + scope
 
@@ -14,7 +14,7 @@ Deliverables: None
 ## Repository context
 
 Owners: `.github/workflows/dart.yml` (jobs of a pull request and the release tag).
-Same cause: Checked the other jobs of the workflow. `format` and `analyze` only repeat the result of `test`, so they must wait for it.
+Same cause: N/A — no bug. `format` and `analyze` only repeat the result of `test`, so they must keep waiting for it.
 Single source: `needs` of `release-tag` is the only list of the jobs that a release needs.
 
 ## Decisions + authorization
@@ -25,8 +25,8 @@ Authority: The owner asked on 25 December 2026 for faster checks in every projec
 
 ## Acceptance + steps
 
-- [ ] `pana` and `publish-dry-run` start without waiting for another job → N/A — GitHub schedules the jobs; the run of the pull request shows the start times.
-- [ ] `release-tag` still needs all seven jobs → N/A — its `needs` list does not change.
+- [x] `pana` and `publish-dry-run` start without waiting for another job → N/A — GitHub schedules the jobs; the run of the pull request shows the start times.
+- [x] `release-tag` still needs all seven jobs → N/A — its `needs` list does not change.
 
 ## Baseline + execution
 
@@ -44,8 +44,8 @@ N/A — workflow file with no visual surface.
 
 ## Verification
 
-Result: Pending
-Evidence: Pending
+Result: Passed
+Evidence: In the first run of the pull request both jobs started with the others and passed after 25 and 74 seconds. All native gates passed in that run; it stopped only on the text of this plan.
 E2E: N/A — no product code changes.
 Real service: N/A — no changed code calls an outside service.
 Retro: No repeated failure.

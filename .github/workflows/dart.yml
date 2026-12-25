@@ -140,7 +140,6 @@ jobs:
   publish-dry-run:
     name: Publish Dry Run
     runs-on: ubuntu-latest
-    needs: [version-check, format, analyze, test, flutter-smoke]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,7 +158,6 @@ jobs:
   pana:
     name: Package Analysis
     runs-on: ubuntu-latest
-    needs: [version-check, format, analyze, test, flutter-smoke]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

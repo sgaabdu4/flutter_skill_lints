@@ -385,10 +385,11 @@ dart analyze
 dart test
 ```
 
-Run the full repository gate:
+Run the checks of a change:
 
 ```bash
-python3 .hooks/hard-eng.py check
+.he/hard-eng check --base origin/main
+.he/hard-eng verify --base origin/main
 ```
 
 Integration smoke test (creates a temporary Flutter app, outside the default `dart test` run):

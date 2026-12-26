@@ -39,7 +39,7 @@ Designed for Riverpod + codegen Flutter apps.
 
    plugins:
      riverpod_lint: ^3.1.9
-     flutter_skill_lints: ^0.17.1
+     flutter_skill_lints: ^0.18.0
 
    analyzer:
      exclude:
@@ -278,8 +278,12 @@ from a checkout:
 
 ```bash
 dart pub get --enforce-lockfile
-dart compile exe bin/flutter_skill_lints.dart -o flutter_skill_lints
+dart compile exe tool/flutter_skill_lints_command.dart -o flutter_skill_lints
 ```
+
+This program also holds the rules of `riverpod_lint` 3.2.0, as
+`riverpod_lint/missing_provider_scope` and so on. The package itself does not
+depend on that plugin.
 
 It takes no arguments. It reads one JSON object from stdin:
 
@@ -292,13 +296,18 @@ It takes no arguments. It reads one JSON object from stdin:
   workspace member.
 - `sdk`: absolute Dart SDK folder.
 - `rules`: rule names to run. Name at least one.
+- `files` (optional): absolute paths of the Dart files to judge, each below one
+  of the roots. The roots still give each rule its view of the project. Without
+  it every file is judged.
+- `store` (optional): an existing folder where the analyzer keeps its work for
+  the next run. It grows with each version of a file, so delete it at times.
 
 It writes one JSON object to stdout:
 
 ```json
 {
   "format": 1,
-  "version": "0.17.1",
+  "version": "0.18.0",
   "analyzer": "14.8.0",
   "roots": ["/work/app"],
   "files": ["/work/app/lib/app.dart"],
@@ -319,7 +328,7 @@ It writes one JSON object to stdout:
 - `findings` holds every finding. Ignore comments and `analysis_options.yaml`
   files do not remove any.
 - `ignored` repeats the findings that an `// ignore:` or `// ignore_for_file:`
-  comment would hide, with or without the `flutter_skill_lints/` prefix.
+  comment would hide, with or without the name of the plugin in front.
 - `rule` is the diagnostic code, as `dart analyze` prints it. A few rules report
   codes that differ from the rule name, such as `flutter_skill_project_config`.
 - Only these rules report. Run `dart analyze` for the other diagnostics.

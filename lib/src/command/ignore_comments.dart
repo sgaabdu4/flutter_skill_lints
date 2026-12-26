@@ -4,7 +4,7 @@ import 'package:analyzer/diagnostic/diagnostic.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/source/line_info.dart';
 
-const _pluginName = 'flutter_skill_lints';
+const ownPlugin = 'flutter_skill_lints';
 final _lineComment = RegExp(r'^//+ *ignore:');
 final _fileComment = RegExp(r'^// *ignore_for_file:');
 final _element = RegExp(
@@ -18,7 +18,7 @@ typedef _Ignored = ({String? type, String? plugin, String? name});
 
 /// The line and file ignore comments of one unit, read as the analyzer reads them.
 final class IgnoreComments {
-  IgnoreComments(ResolvedUnitResult result) : _lines = result.lineInfo {
+  IgnoreComments(ResolvedUnitResult result, this._plugin) : _lines = result.lineInfo {
     for (var token = result.unit.beginToken; ; token = token.next!) {
       for (Token? comment = token.precedingComments; comment != null; comment = comment.next) {
         _read(comment, result.content);
@@ -27,13 +27,17 @@ final class IgnoreComments {
     }
   }
 
+  final String _plugin;
   final LineInfo _lines;
   final _onLine = <int, List<_Ignored>>{};
   final _inFile = <_Ignored>[];
 
   bool hides(Diagnostic diagnostic) {
     final line = _lines.getLocation(diagnostic.offset).lineNumber;
-    return [..._inFile, ...?_onLine[line]].any((item) => _matches(item, diagnostic.diagnosticCode));
+    return [
+      ..._inFile,
+      ...?_onLine[line],
+    ].any((item) => _matches(item, diagnostic.diagnosticCode, _plugin));
   }
 
   void _read(Token comment, String content) {
@@ -69,7 +73,7 @@ Iterable<_Ignored> _elements(String comment) sync* {
   }
 }
 
-bool _matches(_Ignored item, DiagnosticCode code) {
+bool _matches(_Ignored item, DiagnosticCode code, String plugin) {
   if (item.type != null) {
     return switch (code.type) {
       DiagnosticType.HINT => item.type == 'hint',
@@ -78,7 +82,7 @@ bool _matches(_Ignored item, DiagnosticCode code) {
       _ => false,
     };
   }
-  if (item.plugin != null && item.plugin != _pluginName) return false;
+  if (item.plugin != null && item.plugin != plugin) return false;
   final unique = code.lowerCaseUniqueName;
   return item.name == code.lowerCaseName || item.name == unique.substring(unique.indexOf('.') + 1);
 }

@@ -32,8 +32,10 @@ void main() {
     };
 
     expect(uses.registrations, isNotEmpty);
-    expect(kinds('add', '_add'), uses.registrations);
-    expect(kinds('visit', '_run'), uses.registrations);
+    // Only riverpod_lint asks for this kind.
+    final wanted = {...uses.registrations, 'NullCheckPattern'};
+    expect(kinds('add', '_add'), wanted);
+    expect(kinds('visit', '_run'), wanted);
     expect(uses.otherEntries, isEmpty);
     expect(uses.unreadRegistries, isEmpty);
   });

@@ -224,6 +224,10 @@ final class RuleDispatch extends RecursiveAstVisitor<void> implements RuleVisito
       _add(MixinDeclaration, visitor);
 
   @override
+  void addNullCheckPattern(AbstractAnalysisRule rule, AstVisitor<Object?> visitor) =>
+      _add(NullCheckPattern, visitor);
+
+  @override
   void addNamedArgument(AbstractAnalysisRule rule, AstVisitor<Object?> visitor) =>
       _add(NamedArgument, visitor);
 
@@ -625,6 +629,12 @@ final class RuleDispatch extends RecursiveAstVisitor<void> implements RuleVisito
   void visitMixinDeclaration(MixinDeclaration node) {
     _run(MixinDeclaration, node);
     super.visitMixinDeclaration(node);
+  }
+
+  @override
+  void visitNullCheckPattern(NullCheckPattern node) {
+    _run(NullCheckPattern, node);
+    super.visitNullCheckPattern(node);
   }
 
   @override

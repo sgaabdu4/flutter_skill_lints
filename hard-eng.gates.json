@@ -5,7 +5,7 @@
       "name": ".",
       "path": ".",
       "language": "dart",
-      "sources": ["lib", "bin"],
+      "sources": ["lib", "bin", "tool"],
       "checks": [
         {
           "name": "security",
@@ -89,7 +89,7 @@
           "command": [
             "sh",
             "-c",
-            "set -e; dart run coverage:test_with_coverage --branch-coverage -- --file-reporter=json:coverage/tests.jsonl; rm -rf coverage/vm coverage/vm.lcov; vm_tests=$(grep -rlE --include='*_test.dart' '^import +['\"'\"'\"](\\.\\./)+(bin/)' test || true); if [ -n \"$vm_tests\" ]; then dart test --coverage=coverage/vm --reporter=json $vm_tests; dart run coverage:format_coverage --lcov --check-ignore --in=coverage/vm --out=coverage/vm.lcov --base-directory=. --report-on=bin; cat coverage/vm.lcov >> coverage/lcov.info; fi; "
+            "set -e; dart run coverage:test_with_coverage --branch-coverage -- --file-reporter=json:coverage/tests.jsonl; rm -rf coverage/vm coverage/vm.lcov; vm_tests=$(grep -rlE --include='*_test.dart' '^import +['\"'\"'\"](\\.\\./)+(bin/|tool/)' test || true); if [ -n \"$vm_tests\" ]; then dart test --coverage=coverage/vm --reporter=json $vm_tests; dart run coverage:format_coverage --lcov --check-ignore --in=coverage/vm --out=coverage/vm.lcov --base-directory=. --report-on=bin --report-on=tool; cat coverage/vm.lcov >> coverage/lcov.info; fi; "
           ],
           "report": {
             "type": "dart-tests",

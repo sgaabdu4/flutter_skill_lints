@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:flutter_skill_lints/src/command/run.dart';
 
+import '../../bin/kept_analysis.dart';
+
 final dartSdk = File(Platform.resolvedExecutable).parent.parent.path;
 
 typedef CommandResult = ({int exitCode, String out, String err});
@@ -46,7 +48,13 @@ Future<CommandResult> runFixtureCommand(
 }) async {
   final out = StringBuffer();
   final err = StringBuffer();
-  final exitCode = await runCommand(utf8.encode(input), out: out, err: err, rules: rules);
+  final exitCode = await runCommand(
+    utf8.encode(input),
+    out: out,
+    err: err,
+    rules: rules,
+    keep: keepAnalysis,
+  );
   return (exitCode: exitCode, out: out.toString(), err: err.toString());
 }
 
@@ -54,10 +62,14 @@ String commandInput(
   List<Directory> roots, {
   List<String> rules = const ['avoid_null_bang'],
   String? sdk,
+  List<String>? files,
+  String? store,
 }) => jsonEncode({
   'roots': [for (final root in roots) root.path],
   'sdk': sdk ?? dartSdk,
   'rules': rules,
+  'files': ?files,
+  'store': ?store,
 });
 
 Map<String, Object?> decodeReport(CommandResult result) {

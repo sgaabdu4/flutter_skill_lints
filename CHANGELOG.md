@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0] - 2026-12-26
+
+- The command takes two optional keys: `files` judges only the named files, and
+  `store` keeps the work of the analyzer in a folder. One file of a project with
+  160 files takes 1 second with a filled store, before 15.
+- The released program also runs the rules of `riverpod_lint` 3.2.0 when they
+  are asked for by name, such as `riverpod_lint/missing_provider_scope`.
+
 ## [0.17.1] - 2026-12-24
 
 - Fix `ui_base_control_outside_library` in a design system package: a package

@@ -248,6 +248,10 @@ final class RuleDispatch extends RecursiveAstVisitor<void> implements RuleVisito
       _add(PatternVariableDeclaration, visitor);
 
   @override
+  void addNullCheckPattern(AbstractAnalysisRule rule, AstVisitor<Object?> visitor) =>
+      _add(NullCheckPattern, visitor);
+
+  @override
   void addPostfixExpression(AbstractAnalysisRule rule, AstVisitor<Object?> visitor) =>
       _add(PostfixExpression, visitor);
 
@@ -661,6 +665,12 @@ final class RuleDispatch extends RecursiveAstVisitor<void> implements RuleVisito
   void visitPatternVariableDeclaration(PatternVariableDeclaration node) {
     _run(PatternVariableDeclaration, node);
     super.visitPatternVariableDeclaration(node);
+  }
+
+  @override
+  void visitNullCheckPattern(NullCheckPattern node) {
+    _run(NullCheckPattern, node);
+    super.visitNullCheckPattern(node);
   }
 
   @override

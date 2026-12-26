@@ -19,11 +19,15 @@ Future<Map<String, Object?>> judge(
 ) async {
   final unknown = request.rules.where((name) => !available.containsKey(name)).toList()..sort();
   if (unknown.isNotEmpty) throw CommandRefusal('unknown rule "${unknown.first}"');
-  final rules = [for (final name in request.rules.toList()..sort()) available[name]!];
-  final codes = {for (final rule in rules) ...rule.diagnosticCodes};
+  final rules = <String, List<AbstractAnalysisRule>>{};
+  for (final name in request.rules.toList()..sort()) {
+    final plugin = name.contains('/') ? name.substring(0, name.indexOf('/')) : ownPlugin;
+    (rules[plugin] ??= []).add(available[name]!);
+  }
 
   final collection = openContexts(request.roots, request.sdk);
-  final files = <String>{};
+  final asked = request.files;
+  final held = <String>{};
   final findings = <_Finding>[];
   try {
     final work = [
@@ -32,17 +36,20 @@ Future<Map<String, Object?>> judge(
           context,
           [
             for (final path in context.contextRoot.analyzedFiles())
-              if (path.endsWith('.dart') && files.add(path)) path,
+              if (path.endsWith('.dart') && held.add(path) && (asked?.contains(path) ?? true)) path,
           ],
         ),
     ];
+    for (final path in asked ?? const <String>{}) {
+      if (!held.contains(path)) throw CommandRefusal('no root holds the Dart file $path');
+    }
     // An unresolved package or config refuses before the first library is analyzed.
     for (final (context, paths) in work) {
+      if (asked != null && paths.isEmpty) continue;
       requireResolved(context.contextRoot, paths);
     }
     final judges = [
-      for (final (context, paths) in work)
-        (_Libraries(context.currentSession, rules, codes, files), paths),
+      for (final (context, paths) in work) (_Libraries(context.currentSession, rules, held), paths),
     ];
     await inOrder(
       [
@@ -62,7 +69,7 @@ Future<Map<String, Object?>> judge(
     'version': packageVersion,
     'analyzer': analyzerVersion,
     'roots': request.roots,
-    'files': files.toList()..sort(),
+    'files': (asked ?? held).toList()..sort(),
     'findings': [for (final finding in findings) finding.toJson()],
     'ignored': [
       for (final finding in findings)
@@ -73,12 +80,11 @@ Future<Map<String, Object?>> judge(
 
 /// Judges each library once and keeps the findings of its files for when they are asked for.
 final class _Libraries {
-  _Libraries(this._session, this._rules, this._codes, this._files);
+  _Libraries(this._session, this._rules, this._held);
 
   final AnalysisSession _session;
-  final List<AbstractAnalysisRule> _rules;
-  final Set<DiagnosticCode> _codes;
-  final Set<String> _files;
+  final Map<String, List<AbstractAnalysisRule>> _rules;
+  final Set<String> _held;
   final _judged = <String, List<_Finding>>{};
 
   Future<List<_Finding>> judge(String path) async {
@@ -96,11 +102,16 @@ final class _Libraries {
       NotLibraryButPartResult() => [await _resolvedUnit(path)],
       _ => throw StateError('cannot analyze $path'),
     };
+    // A part sees the imports of its library.
     for (final unit in units) {
-      if (_files.contains(unit.path)) requireTargets(unit);
+      if (_held.contains(unit.path)) requireTargets(unit);
     }
-    for (final (:unit, :diagnostics) in runRules(_session, units, _rules)) {
-      _judged[unit.path] = _findings(unit, diagnostics);
+    // Two plugins can have a code with the same name.
+    for (final MapEntry(key: plugin, value: rules) in _rules.entries) {
+      final codes = {for (final rule in rules) ...rule.diagnosticCodes};
+      for (final (:unit, :diagnostics) in runRules(_session, units, rules)) {
+        (_judged[unit.path] ??= []).addAll(_findings(plugin, codes, unit, diagnostics));
+      }
     }
     return _judged.remove(path) ?? (throw StateError('cannot analyze $path'));
   }
@@ -111,16 +122,22 @@ final class _Libraries {
     return unit;
   }
 
-  List<_Finding> _findings(ResolvedUnitResult unit, List<Diagnostic> reported) {
+  List<_Finding> _findings(
+    String plugin,
+    Set<DiagnosticCode> codes,
+    ResolvedUnitResult unit,
+    List<Diagnostic> reported,
+  ) {
     final diagnostics = reported
-        .where((diagnostic) => _codes.contains(diagnostic.diagnosticCode))
+        .where((diagnostic) => codes.contains(diagnostic.diagnosticCode))
         .toList();
     if (diagnostics.isEmpty) return const [];
 
-    final ignores = IgnoreComments(unit);
+    final ignores = IgnoreComments(unit, plugin);
     return [
       for (final diagnostic in diagnostics)
         _Finding.of(
+          plugin,
           unit.path,
           diagnostic,
           unit.lineInfo.getLocation(diagnostic.offset),
@@ -132,13 +149,16 @@ final class _Libraries {
 
 final class _Finding {
   _Finding.of(
+    String plugin,
     this.file,
     Diagnostic diagnostic,
     CharacterLocation location, {
     required this.isIgnored,
   }) : line = location.lineNumber,
        column = location.columnNumber,
-       rule = diagnostic.diagnosticCode.lowerCaseName,
+       rule = plugin == ownPlugin
+           ? diagnostic.diagnosticCode.lowerCaseName
+           : '$plugin/${diagnostic.diagnosticCode.lowerCaseName}',
        severity = diagnostic.severity.name.toLowerCase(),
        message = diagnostic.message;
 

@@ -155,7 +155,7 @@ jobs:
           PROGRAM: ${{ matrix.program }}
         run: |
           mkdir out
-          dart compile exe bin/flutter_skill_lints.dart -o "out/$PROGRAM"
+          dart compile exe program/lib/release_program.dart -o "out/$PROGRAM"
 
       - name: Run the compiled program on this package
         shell: bash
@@ -168,16 +168,18 @@ jobs:
             root="$(cygpath -m "$root")"
             sdk="$(cygpath -m "$sdk")"
           fi
-          printf '{"roots":["%s"],"sdk":"%s","rules":["avoid_null_bang"]}' "$root" "$sdk" |
+          printf '{"roots":["%s"],"sdk":"%s","rules":["avoid_null_bang","riverpod_lint/missing_provider_scope"]}' "$root" "$sdk" |
             "out/$PROGRAM" >/dev/null
 
-      - name: Pack the program alone
+      - name: Pack the program and its licenses
         shell: bash
         env:
           COPYFILE_DISABLE: "1" # Keeps macOS tar from adding attribute members.
           PLATFORM: ${{ matrix.platform }}
           PROGRAM: ${{ matrix.program }}
-        run: tar -czf "flutter_skill_lints-$PLATFORM.tar.gz" -C out "$PROGRAM"
+        run: |
+          cp LICENSE THIRD_PARTY_NOTICES.md out/
+          tar -czf "flutter_skill_lints-$PLATFORM.tar.gz" -C out "$PROGRAM" LICENSE THIRD_PARTY_NOTICES.md
 
       - name: Keep the archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

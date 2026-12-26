@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "outcome": "The command judges only the files that it is asked for, and the released program also runs the rules of riverpod_lint.",
+  "scope": "The optional key `files`, rules of a second plugin with its name in front, a package of its own for the released program, and version 0.18.0. A call without `files` answers as before, the package still does not depend on riverpod_lint, and the steps that publish the package stay as they are.",
+  "undo": "A published version cannot be used again: revert this commit and ship the next patch version. A user goes back with `flutter_skill_lints: 0.17.1`.",
+  "criteria": [
+    { "id": "only-asked-files", "text": "A call that names files gets the findings of these files alone.",
+      "proof": { "kind": "test", "file": "test/command_asked_files_test.dart", "test": "judges only the asked files" } },
+    { "id": "same-findings-as-whole", "text": "An asked file has the findings that it has in a run over the whole root.",
+      "proof": { "kind": "test", "file": "test/command_asked_files_test.dart", "test": "gives an asked file the findings that it has in a run over the whole root" } },
+    { "id": "asked-part", "text": "An asked part file is judged with its library.",
+      "proof": { "kind": "test", "file": "test/command_asked_files_test.dart", "test": "judges an asked part with its library" } },
+    { "id": "unknown-file-refused", "text": "A file that no root holds ends the command with code 2 and its name.",
+      "proof": { "kind": "test", "file": "test/command_asked_files_test.dart", "test": "refuses an asked file that no root holds" } },
+    { "id": "bad-files-refused", "text": "An empty list of files, or a path that is not absolute, is refused.",
+      "proof": { "kind": "test", "file": "test/command_asked_files_test.dart", "test": "refuses an empty list of files and a path that is not absolute" } },
+    { "id": "riverpod-rules", "text": "The released program names a missing ProviderScope as riverpod_lint/missing_provider_scope.",
+      "proof": { "kind": "test", "file": "program/test/release_program_test.dart", "test": "the program of a release runs the rules of riverpod_lint" } },
+    { "id": "program-exit-code", "text": "The released program ends with the code of a refused call.",
+      "proof": { "kind": "test", "file": "program/test/release_program_test.dart", "test": "ends with the code of a refused call" } },
+    { "id": "other-plugin-ignores", "text": "A finding of another plugin carries its name, and only an ignore comment for it or without a name hides it.",
+      "proof": { "kind": "test", "file": "test/command_report_test.dart", "test": "a rule of another plugin keeps its own name and its own ignore comment" } },
+    { "id": "all-files-as-before", "text": "A call without files still gives the same bytes whatever the options files say.",
+      "proof": { "kind": "pin", "file": "test/command_report_test.dart", "test": "gives the same bytes whatever the analysis options files say" } }
+  ]
+}

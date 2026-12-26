@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0] - 2026-12-26
+
+- The command takes the optional key `files` and judges only the named files. One
+  file of a large app takes 7 to 13 seconds, the whole app 40.
+- The released program also runs the rules of `riverpod_lint` 3.2.0 when they
+  are asked for by name, such as `riverpod_lint/missing_provider_scope`.
+
 ## [0.17.1] - 2026-12-24
 
 - Fix `ui_base_control_outside_library` in a design system package: a package

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_skill_lints/src/command/program.dart';
+import 'package:flutter_skill_lints/src/command/program.dart' as program;
 import 'package:test/test.dart';
 
 void main() {
@@ -24,6 +24,14 @@ void main() {
     expect(result.err, contains('takes no arguments'));
     expect(listened, isFalse);
   });
+
+  test('ends with the code of a refused call', () async {
+    addTearDown(() => exitCode = 0);
+
+    await program.main(['lib']);
+
+    expect(exitCode, 2);
+  });
 }
 
 typedef _Result = ({int code, String out, String err});
@@ -34,7 +42,12 @@ Future<_Result> _run(List<String> arguments, List<List<int>> chunks) =>
 Future<_Result> _runStream(List<String> arguments, Stream<List<int>> input) async {
   final out = _Sink();
   final err = _Sink();
-  final code = await runProgram(arguments, input: input, out: IOSink(out), err: IOSink(err));
+  final code = await program.runProgram(
+    arguments,
+    input: input,
+    out: IOSink(out),
+    err: IOSink(err),
+  );
   return (code: code, out: utf8.decode(out.bytes), err: utf8.decode(err.bytes));
 }
 

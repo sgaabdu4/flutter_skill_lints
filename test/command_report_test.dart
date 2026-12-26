@@ -7,6 +7,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:flutter_skill_lints/src/command/plugin_rules.dart';
 import 'package:flutter_skill_lints/src/command/version.dart';
 import 'package:test/test.dart';
 
@@ -63,7 +64,7 @@ void main() {
     expect(places(result, 'findings'), ['lib/fixture.dart:1:29']);
   });
 
-  test('lists a finding that an ignore comment would hide in both lists', () async {
+  Future<void> writeIgnored() async {
     await writeFixtureFile(root, 'lib/fixture.dart', '''
 // ignore: avoid_null_bang
 int a(List<int>? v) => v!.first;
@@ -81,6 +82,10 @@ int e(List<int>? v) => v!.first;
       '// ignore_for_file: flutter_skill_lints/avoid_null_bang\n$_bang',
     );
     await writeFixtureFile(root, 'lib/typed.dart', '// ignore_for_file: type=lint\n$_bang');
+  }
+
+  test('lists a finding that an ignore comment would hide in both lists', () async {
+    await writeIgnored();
 
     final result = await report();
 
@@ -102,6 +107,28 @@ int e(List<int>? v) => v!.first;
       'lib/prefixed.dart:2:29',
       'lib/typed.dart:2:29',
     ]);
+  });
+
+  test('a rule of another plugin keeps its own name and its own ignore comment', () async {
+    await writeIgnored();
+    final own = pluginRules()['avoid_null_bang']!;
+
+    final result = decodeReport(
+      await runFixtureCommand(
+        commandInput([root], rules: ['avoid_null_bang', 'another_plugin/avoid_null_bang']),
+        rules: {'avoid_null_bang': own, 'another_plugin/avoid_null_bang': own},
+      ),
+    );
+    List<Object?> lines(String key, String rule) => [
+      for (final row in reportRows(result, key))
+        if (row['rule'] == rule && row['file'] == fixturePath(root, 'lib/fixture.dart'))
+          row['line'],
+    ];
+
+    expect(lines('findings', 'avoid_null_bang'), [2, 4, 5, 6, 8]);
+    expect(lines('findings', 'another_plugin/avoid_null_bang'), [2, 4, 5, 6, 8]);
+    expect(lines('ignored', 'avoid_null_bang'), [2, 4, 5]);
+    expect(lines('ignored', 'another_plugin/avoid_null_bang'), [2, 5, 8]);
   });
 
   test('gives the same bytes whatever the analysis options files say', () async {

@@ -54,10 +54,12 @@ String commandInput(
   List<Directory> roots, {
   List<String> rules = const ['avoid_null_bang'],
   String? sdk,
+  List<String>? files,
 }) => jsonEncode({
   'roots': [for (final root in roots) root.path],
   'sdk': sdk ?? dartSdk,
   'rules': rules,
+  'files': ?files,
 });
 
 Map<String, Object?> decodeReport(CommandResult result) {

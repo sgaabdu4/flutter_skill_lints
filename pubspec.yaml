@@ -1,6 +1,6 @@
 name: flutter_skill_lints
 description: Analyzer plugin companion for the building-flutter-apps skill's Dart and Flutter guardrails.
-version: 0.17.1
+version: 0.18.0
 repository: https://github.com/sgaabdu4/flutter_skill_lints
 issue_tracker: https://github.com/sgaabdu4/flutter_skill_lints/issues
 topics:
@@ -12,6 +12,9 @@ topics:
 
 environment:
   sdk: ^3.13.0
+
+workspace:
+  - program
 
 dependencies:
   analyzer: ^14.4.0

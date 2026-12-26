@@ -35,87 +35,6 @@ jobs:
             exit 1
           fi
 
-  format:
-    name: Check Formatting
-    needs: test
-    if: always()
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Verify native checks succeeded
-        env:
-          RESULT: ${{ needs.test.result }}
-        run: test "$RESULT" = success
-
-  analyze:
-    name: Analyze Code
-    needs: test
-    if: always()
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Verify native checks succeeded
-        env:
-          RESULT: ${{ needs.test.result }}
-        run: test "$RESULT" = success
-
-  test:
-    name: Run Dart Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      checks: read # Verify the installed source release.
-      pull-requests: read # Find the merged PR whose passed checks cover a base-branch push.
-    env:
-      EXTRA_SDK_TOOLS: dart@latest
-      MISE_FETCH_REMOTE_VERSIONS_CACHE: 0s
-      MISE_PREFER_OFFLINE: 'false'
-      MISE_USE_VERSIONS_HOST: 'false'
-      MISE_MINIMUM_RELEASE_AGE: 0s
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          submodules: recursive
-          persist-credentials: false
-      - name: Find whether only docs changed
-        id: impact
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "MISE_DATA_DIR=${MISE_DATA_DIR:-$RUNNER_TEMP/hard-eng-tools/mise/data}"
-            echo "MISE_CACHE_DIR=${MISE_CACHE_DIR:-$RUNNER_TEMP/hard-eng-tools/mise/cache}"
-            echo "MISE_STATE_DIR=${MISE_STATE_DIR:-$RUNNER_TEMP/hard-eng-tools/mise/state}"
-            echo "BUN_INSTALL_CACHE_DIR=${BUN_INSTALL_CACHE_DIR:-$RUNNER_TEMP/hard-eng-tools/bun/cache}"
-          } >> "$GITHUB_ENV"
-          python3 .hooks/hard-eng.py impact --base "$BASE_SHA" >> "$GITHUB_OUTPUT" || echo docs_only=false >> "$GITHUB_OUTPUT"
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: latest
-      - name: Run the secret scan for docs-only changes
-        if: steps.impact.outputs.docs_only == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          bun x --package="@jdxcode/mise-linux-${RUNNER_ARCH,,}@latest" mise --no-config install uv@latest &&
-          bun x --package="@jdxcode/mise-linux-${RUNNER_ARCH,,}@latest" mise --no-config exec uv@latest -- uv run --no-project --with pyyaml python .hooks/hard-eng.py check --base "$BASE_SHA"
-      - name: Run required checks
-        if: steps.impact.outputs.docs_only != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          SDK_TOOLS: ${{ steps.impact.outputs.tools || 'uv@latest python@3.12' }}
-        run: |
-          read -r -a tools <<< "$SDK_TOOLS ${EXTRA_SDK_TOOLS:-}"
-          bun x --package="@jdxcode/mise-linux-${RUNNER_ARCH,,}@latest" mise --no-config install "${tools[@]}" &&
-          MISE_FETCH_REMOTE_VERSIONS_CACHE=1h bun x --package="@jdxcode/mise-linux-${RUNNER_ARCH,,}@latest" mise --no-config exec "${tools[@]}" -- uv run --no-project --with pyyaml python .hooks/hard-eng.py check --base "$BASE_SHA"
-
   flutter-smoke:
     name: Run Flutter Plugin Smoke
     runs-on: ubuntu-latest
@@ -187,10 +106,34 @@ jobs:
             exit 1
           fi
 
+  hard-eng:
+    name: Wait For The Checks Of This Commit
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read # Read the run of ci.yml for this commit.
+    steps:
+      - name: Wait until ci.yml passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while true; do
+            answer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push" \
+              --jq '.workflow_runs[0] | if . == null then "none" elif .status != "completed" then "waiting" else .conclusion end') ||
+              answer=waiting
+            echo "ci.yml: $answer"
+            case "$answer" in
+              success) exit 0 ;;
+              none | waiting) sleep 20 ;;
+              *) exit 1 ;;
+            esac
+          done
+
   release-tag:
     name: Auto-Tag Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version-check, format, analyze, test, flutter-smoke, publish-dry-run, pana]
+    needs: [version-check, hard-eng, flutter-smoke, publish-dry-run, pana]
     runs-on: ubuntu-latest
     permissions:
       contents: write # Required to create and push the release tag.

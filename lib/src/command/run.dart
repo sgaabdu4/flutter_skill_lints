@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
+import 'package:flutter_skill_lints/src/command/contexts.dart';
 import 'package:flutter_skill_lints/src/command/judge.dart';
 import 'package:flutter_skill_lints/src/command/plugin_rules.dart';
 import 'package:flutter_skill_lints/src/command/refusal.dart';
@@ -16,6 +17,7 @@ Future<int> runCommand(
   required StringSink err,
   List<String> arguments = const [],
   Map<String, AbstractAnalysisRule>? rules,
+  KeptAnalysis Function(String folder)? keep,
 }) {
   final exitCode = Completer<int>();
 
@@ -33,7 +35,7 @@ Future<int> runCommand(
           if (arguments.isNotEmpty) {
             throw const CommandRefusal('takes no arguments; send one JSON object on stdin');
           }
-          final report = await judge(readRequest(input), rules ?? pluginRules());
+          final report = await judge(readRequest(input), rules ?? pluginRules(), keep: keep);
           if (exitCode.isCompleted) return;
           out.writeln(jsonEncode(report));
           exitCode.complete(_completed);

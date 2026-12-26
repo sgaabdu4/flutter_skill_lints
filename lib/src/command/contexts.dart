@@ -3,10 +3,19 @@ import 'package:analyzer/file_system/file_system.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
 
+typedef OpenCollection = AnalysisContextCollection Function({
+  required List<String> includedPaths,
+  required String sdkPath,
+  required ResourceProvider resourceProvider,
+});
+
+/// What the analyzer computed, kept in a folder for the next run.
+typedef KeptAnalysis = ({OpenCollection open, Future<void> Function() flush});
+
 const _optionsName = 'analysis_options.yaml';
 
 /// Opens [roots] with every analysis options file read as empty, so none can hide a finding.
-AnalysisContextCollection openContexts(List<String> roots, String sdk) {
+AnalysisContextCollection openContexts(List<String> roots, String sdk, OpenCollection open) {
   final disk = PhysicalResourceProvider.INSTANCE;
   final files = OverlayResourceProvider(disk);
   final options = _optionsFiles(disk, roots);
@@ -14,11 +23,7 @@ AnalysisContextCollection openContexts(List<String> roots, String sdk) {
     files.setOverlay(path, content: '', modificationStamp: 0);
   }
   // The constructor reads every options file and keeps the result.
-  final collection = AnalysisContextCollection(
-    includedPaths: roots,
-    sdkPath: sdk,
-    resourceProvider: files,
-  );
+  final collection = open(includedPaths: roots, sdkPath: sdk, resourceProvider: files);
   options.forEach(files.removeOverlay);
   return collection;
 }

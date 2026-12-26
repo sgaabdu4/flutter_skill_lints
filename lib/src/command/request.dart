@@ -7,14 +7,26 @@ import 'package:flutter_skill_lints/src/command/version.dart';
 
 final _paths = PhysicalResourceProvider.INSTANCE.pathContext;
 final _sdkVersion = RegExp(r'^(\d+)\.(\d+)\.');
-const _keys = {'roots', 'sdk', 'rules'};
+const _keys = {'roots', 'sdk', 'rules', 'files', 'store'};
 
 final class CommandRequest {
-  const CommandRequest({required this.roots, required this.sdk, required this.rules});
+  const CommandRequest({
+    required this.roots,
+    required this.sdk,
+    required this.rules,
+    this.files,
+    this.store,
+  });
 
   final List<String> roots;
   final String sdk;
   final Set<String> rules;
+
+  /// The files to judge, or null for every file of [roots].
+  final Set<String>? files;
+
+  /// The folder that keeps what the analyzer computed for the next run.
+  final String? store;
 }
 
 CommandRequest readRequest(List<int> input) {
@@ -39,10 +51,17 @@ CommandRequest readRequest(List<int> input) {
   final rules = json.containsKey('rules') ? _strings(json, 'rules') : const <String>[];
   if (rules.isEmpty) throw const CommandRefusal('"rules" must name at least one rule');
 
+  final files = json.containsKey('files') ? _strings(json, 'files').map(_absolute).toSet() : null;
+  if (files != null && files.isEmpty) {
+    throw const CommandRefusal('"files" must name at least one file');
+  }
+
   return CommandRequest(
     roots: ({for (final root in roots) _root(root)}.toList())..sort(),
     sdk: _sdk(sdk),
     rules: rules.toSet(),
+    files: files,
+    store: json.containsKey('store') ? _store(json['store']) : null,
   );
 }
 
@@ -63,6 +82,13 @@ String _root(String path) {
   final root = _absolute(path);
   if (!Directory(root).existsSync()) throw CommandRefusal('root does not exist: $root');
   return root;
+}
+
+String _store(Object? value) {
+  if (value is! String) throw const CommandRefusal('"store" must be a string');
+  final store = _absolute(value);
+  if (!Directory(store).existsSync()) throw CommandRefusal('store does not exist: $store');
+  return store;
 }
 
 String _sdk(String path) {

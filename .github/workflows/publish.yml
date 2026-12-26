@@ -155,7 +155,7 @@ jobs:
           PROGRAM: ${{ matrix.program }}
         run: |
           mkdir out
-          dart compile exe bin/flutter_skill_lints.dart -o "out/$PROGRAM"
+          dart compile exe tool/flutter_skill_lints_command.dart -o "out/$PROGRAM"
 
       - name: Run the compiled program on this package
         shell: bash
@@ -168,7 +168,7 @@ jobs:
             root="$(cygpath -m "$root")"
             sdk="$(cygpath -m "$sdk")"
           fi
-          printf '{"roots":["%s"],"sdk":"%s","rules":["avoid_null_bang"]}' "$root" "$sdk" |
+          printf '{"roots":["%s"],"sdk":"%s","rules":["avoid_null_bang","riverpod_lint/missing_provider_scope"]}' "$root" "$sdk" |
             "out/$PROGRAM" >/dev/null
 
       - name: Pack the program alone

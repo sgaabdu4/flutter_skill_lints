@@ -120,7 +120,8 @@ jobs:
         run: |
           while true; do
             answer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push" \
-              --jq '.workflow_runs[0] | if . == null then "none" elif .status != "completed" then "waiting" else .conclusion end')
+              --jq '.workflow_runs[0] | if . == null then "none" elif .status != "completed" then "waiting" else .conclusion end') ||
+              answer=waiting
             echo "ci.yml: $answer"
             case "$answer" in
               success) exit 0 ;;

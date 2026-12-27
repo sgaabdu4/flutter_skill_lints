@@ -23,9 +23,9 @@ Designed for Riverpod + codegen Flutter apps.
 | --- | ---: |
 | Flutter skill warning rules | 242 |
 | Flutter skill diagnostic codes | 251 |
-| Additional Dart/Flutter warning rules | 239 |
+| Additional Dart/Flutter warning rules | 276 |
 | Additional Dart/Flutter diagnostic codes | 276 |
-| Total unique diagnostic codes | 525 |
+| Total unique diagnostic codes (two are in both surfaces) | 525 |
 | Quick fixes | 63 |
 | Assists | 1 |
 
@@ -117,14 +117,10 @@ pnpm dlx skills@latest add https://github.com/sgaabdu4/building-flutter-apps \
 
 ## Rules
 
-Exact inventory lives in [doc/building-flutter-apps-lint-inventory.md](doc/building-flutter-apps-lint-inventory.md). Do not duplicate diagnostic-ID tables here.
-
-| Surface | Source |
-| --- | --- |
-| Flutter skill diagnostics | `lib/src/rules/**` |
-| Additional diagnostics | `lib/src/additional_lints/rules/**` |
-| Counts + coverage summary | `doc/building-flutter-apps-lint-coverage.md` |
-| Full IDs | `doc/building-flutter-apps-lint-inventory.md` |
+- [Inventory](doc/building-flutter-apps-lint-inventory.md): the ID of every
+  diagnostic.
+- [Coverage](doc/building-flutter-apps-lint-coverage.md): what the rules report
+  and do not report, and how they map to the skill.
 
 ## Examples
 
@@ -221,10 +217,9 @@ void initState() {
 ```
 
 `avoid_small_font_size` refuses a `fontSize` under 11 in a `TextStyle`
-constructor, a dot shorthand constructor or a `copyWith` call. 11 is the iOS minimum in
-Apple's Human Interface Guidelines and the Material 3 `labelSmall` size in
-Flutter's `typography.dart`. Use 11 or more, or a style from the
-text theme.
+constructor, a dot shorthand constructor or a `copyWith` call. 11 is the iOS
+minimum in Apple's Human Interface Guidelines and the Material 3 `labelSmall`
+size. Use 11 or more, or a style from the text theme.
 
 ```dart
 const TextStyle(fontSize: 10); // avoid_small_font_size
@@ -366,23 +361,18 @@ versions listed under [Compatibility](#compatibility). Analyzer plugin APIs
 are not stable across major versions.
 
 **Conflict with `riverpod_lint`.** Both plugins are designed to coexist when
-their top-level plugin constraints resolve with the analyzer 14.4 family.
+their top-level plugin constraints resolve to one analyzer version. The smoke
+test runs them together in a real analysis server.
 
 ## Compatibility
 
-Targets the analyzer-14.4 shared plugin family and requires Dart 3.13 or
-later. Verified against:
+Requires Dart 3.13 or later and these packages, or a later compatible version:
 
-- `analysis_server_plugin 0.3.23`
-- `analyzer 14.4.0`
-- `analyzer_plugin 0.14.17`
-- `analyzer_testing 0.4.2`
-- `riverpod_lint 3.1.9` in a Dart 3.13 consumer
+- `analysis_server_plugin` 0.3.23
+- `analyzer` 14.4.0
+- `analyzer_plugin` 0.14.17
 
-The real analysis-server smoke test resolves both plugins together, so the
-shared analyzer-14.4 family is the package contract.
-
-Recheck before publishing a new release.
+Tested beside `riverpod_lint: ^3.1.9`.
 
 ## Development
 

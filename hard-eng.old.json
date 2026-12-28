@@ -1,3 +1,5 @@
 [
-  {"rule":"dart-dead-code dart-decimate/dead-file","first":1,"counted":1}
+  {"rule":"dart-dead-code dart-decimate/dead-file","first":1,"counted":1},
+  {"rule":"own-rules agent-text-size","first":3,"counted":0},
+  {"rule":"own-rules same-list","first":5,"counted":0}
 ]

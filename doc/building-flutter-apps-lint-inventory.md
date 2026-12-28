@@ -1,7 +1,5 @@
 # building-flutter-apps Lint Rule Inventory
 
-## Full Rule Inventory
-
 `building-flutter-apps` diagnostics in `lib/src/rules/**`:
 
 ```text
@@ -258,7 +256,8 @@ widget_top_level_function_boundary
 widget_try_catch_boundary
 ```
 
-Additional diagnostics in `lib/src/additional_lints/rules/**`:
+Additional diagnostics in `lib/src/additional_lints/rules/**`
+(`avoid_any_version` and `prefer_publish_to_none` are in both lists):
 
 ```text
 always_pass_global_key
@@ -266,6 +265,7 @@ always_remove_listener
 avoid_accessing_collections_by_constant_index
 avoid_accessing_other_classes_private_members
 avoid_adjacent_strings
+avoid_any_version
 avoid_assigning_notifiers
 avoid_assigning_to_static_field
 avoid_assignments_as_conditions
@@ -501,6 +501,7 @@ prefer_padding_over_container
 prefer_private_extension_type_field
 prefer_providing_intl_description
 prefer_providing_intl_examples
+prefer_publish_to_none
 prefer_return_await
 prefer_simpler_patterns_null_check
 prefer_single_setstate

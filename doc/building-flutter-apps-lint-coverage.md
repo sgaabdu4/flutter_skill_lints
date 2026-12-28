@@ -1,15 +1,10 @@
 # building-flutter-apps Lint Coverage
 
-This audit covers both plugin surfaces:
-
-- `lib/src/rules/**`: 242 registered `building-flutter-apps` warning rules.
-- `lib/src/rules/**`: 251 `building-flutter-apps` diagnostic codes.
-- `lib/src/additional_lints/rules/**`: 276 additional diagnostics.
-- Total unique diagnostics: 525.
-
-## Full Rule Inventory
-
-Read [building-flutter-apps-lint-inventory.md](building-flutter-apps-lint-inventory.md).
+Boundaries of the rules, and how they map to the `building-flutter-apps` skill:
+242 rules with 251 diagnostics in `lib/src/rules/**`, and 276 rules with one
+diagnostic each in `lib/src/additional_lints/rules/**`. Two diagnostics are in
+both, so there are 525. The [inventory](building-flutter-apps-lint-inventory.md)
+names each one.
 
 ## Image, transition and motion rules
 
@@ -296,100 +291,20 @@ These rules report as `ERROR` and follow `state-management-lifecycle.md`,
   Screens self-navigate from the observed state. Push, `goBranch` and `go` after
   an awaited modal stay allowed.
 
-## Existing Coverage
+## `avoid_provider_turn_hop` provider body boundary
 
-Core skill rules already covered before this pass:
-
-- Riverpod/codegen: `avoid_legacy_riverpod_apis`, `riverpod_read_init_state`,
-  `riverpod_service_locator`, `riverpod_manual_provider`,
-  `riverpod_generated_provider_alias`, `riverpod_widget_ref_outside_widget`,
-  `riverpod_consumer_state_derived_cache`, `riverpod_watch_no_select`,
-  `riverpod_select_arrow_syntax`, `riverpod_mutation_experimental_warning`,
-  `riverpod_mutation_top_level`, `riverpod_mutation_ref_read`,
-  `async_value_switch_over_when`,
-  `riverpod_auto_dispose_keepalive_dependencies`,
-  `riverpod_keepalive_family`, `use_ref_invalidate`.
-- Async safety: `use_ref_mounted_after_await`,
-  `use_context_mounted_after_await`, `async_context_mounted_style`,
-  `avoid_sync_notifier_state_read`,
-  `use_unawaited_for_fire_and_forget_futures`.
-- Notifiers: `avoid_silent_repository_null_return`, `notifier_ensure_deps`,
-  `notifier_watch_method`, `notifier_stored_ref_field`.
-- Freezed/serialization: `use_sealed_freezed_classes`,
-  `freezed_per_class_explicit_to_json`, `freezed_to_json_with_from_json`,
-  `freezed_legacy_when_map`, `use_freezed_instead_of_immutable`,
-  `freezed_one_class_per_file`, `dart_static_namespace`.
-- Architecture: `arch_domain_import`, `arch_storage_sdk_import`, `arch_domain_serialization`,
-  `arch_interface_contract`, `arch_concrete_dependency`,
-  `arch_repository_inline_entity_mapping`,
-  `arch_widget_path`, `atomic_provider_access`,
-  `atomic_page_consumer_widget`, `typed_id_raw_id`, `records_map_return`, `avoid_object_map_cast`,
-  `vo_public_raw_constructor`, `domain_entity_primitive_factory`,
-  `domain_raw_required_string`, `domain_unit_primitive`,
-  `domain_custom_copy_with`, `freezed_disable_map_when_required`,
-  `use_hive_ce_flutter_import`, `hive_field_no_vo_type`.
-- Navigation: `guard_context_pop`, `pop_fallback_helper_must_check_navigator_stack`,
-  `avoid_route_param_throw_in_build`, `router_string_nav`, `router_gorouter_of`,
-  `router_untyped_navigator_push`, `router_direct_route_call`,
-  `router_raw_route_definition`,
-  `router_modal_local_helpers`,
-  `router_container_navigation_escape`,
-  `router_context_navigation_extension`,
-  `router_navigation_wrapper_api`, `router_pop_then_push`,
-  `router_redirect_watch`, `router_redirect_loading_bounce`,
-  `router_splash_waits_for_initial_sync`,
-  `router_complex_extra`.
-- Reusable presentation widgets: `presentation_widget_navigation_forbidden`,
-  `presentation_widget_controller_state`,
-  `presentation_widget_infrastructure_dependency`.
-- UI/performance/date: `avoid_widget_build_helpers`, `avoid_shrink_wrap`,
-  `style_raw_token`, `style_raw_text_style`,
-  `l10n_context_direct_access`, `l10n_string_concatenation`,
-  `l10n_notifier_localized_copy`, `widget_preview_import_leak`,
-  `widget_preview_platform_dependency`, `widget_preview_screen`,
-  `ui_snackbar_boundary`, `ui_base_control_outside_library`,
-  `widget_material_boundary` (raw `Material` / `Ink` / `InkWell` outside owners),
-  `a11y_text_scale_clamp`, `datetime_now_requires_timezone_intent`,
-  `ad_hoc_intl_format`, `inline_num_clamp`, `record_use_outside_ffi`,
-  `avoid_private_widget_classes`, `perf_build_work`, `perf_listview_children`,
-  `state_empty_string_sentinel`, `state_bool_string_sentinel`,
-  `state_raw_response`, `state_raw_error_to_string`,
-  `state_broad_invalidation`.
-- Tests/config: `flutter_skill_project_config`, `test_provider_container`,
-  `test_uncontrolled_scope`, `test_create_container`, `test_mock_concrete`,
-  `test_pump_and_settle`, `test_tap_at`, `test_inline_value_key`,
-  `test_first_match_finder`, `test_notifier_override`,
-  `test_text_label_selector`, `test_e2e_blind_sleep`.
-- Effective Dart/config shape: canonical configs require
-   `always_declare_return_types`, `type_annotate_public_apis`,
-   `avoid_positional_boolean_parameters`,
-   `avoid_equals_and_hash_code_on_mutable_classes`, `avoid_returning_this`,
-   `avoid_setters_without_getters`, `prefer_mixin`, and
-  `use_to_and_as_if_applicable`. `prefer_type_over_var` (default-enabled, error)
-  requires an explicit type instead of `var`; inferred `final` stays allowed.
-- Effective Dart Design API safety not covered by upstream lints:
-  `avoid_futureor_return_type`,
-  `avoid_nullable_async_or_collection_return_type`, and
-  `avoid_public_late_final_without_initializer`.
-
-Additional-lint coverage that also maps to the skill refs:
-
-- `use_dedicated_media_query_methods` covers `MediaQuery.of(context).size`
-  style usage and suggests `MediaQuery.sizeOf(context)` or other dedicated
-  methods.
-- `use_context_is_current_modal_route` covers route-current guards and keeps
-  raw `ModalRoute` current-route checks inside the context extension owner.
-- `avoid_incorrect_image_opacity`, `avoid_shrink_wrap_in_lists`,
-  `use_sliver_prefix`, `always_remove_listener`, `dispose_fields`,
-  `dispose_provided_instances`, `avoid_ref_read_inside_build`,
-  and `avoid_mounted_in_setstate` overlap with performance, lifecycle, and
-  Riverpod/widget safety references.
+`avoid_provider_turn_hop` reports a zero-delay turn in a provider body, such as
+`Future.microtask`, `scheduleMicrotask`, `Timer.run`, `Future.delayed` under one
+millisecond, or an `await` of an already completed value. A provider body is a
+`@riverpod` function, a function given to a provider constructor or to
+`overrideWith`, or the `build` method of a notifier, with the closures in it.
+Helpers in the same file are followed one level. A real delay, and
+`Future.value(repo.load())`, which waits for real work, are not reported. Return
+the value from the provider, or start the work from the event that causes it.
 
 ## Skill Reference Coverage Matrix
 
-Every `building-flutter-apps` reference was reviewed for analyzer-suitable
-rules. The table records the rule groups or runtime boundary that justify the
-hover description and correction text.
+`Runtime boundary` marks a requirement that a rule cannot prove.
 
 | Skill reference | Analyzer-backed coverage or recorded boundary |
 | --- | --- |
@@ -401,10 +316,10 @@ hover description and correction text.
 | `dart-mcp-e2e-testing.md` | `cfg_e2e_entrypoint`, `avoid_flutter_host_driver_imports`, `test_inline_value_key`, `test_tap_at`, `test_first_match_finder`, `riverpod_notifier_override_with_value`, `test_e2e_blind_sleep`, runtime boundary for real device, logs, source-of-truth, cleanup, and multi-actor proof |
 | `dart-patterns-records.md` | `record_use_outside_ffi`, `records_map_return`, `typed_id_raw_id`, `avoid_null_bang`, `prefer_wildcard_pattern`, `prefer_class_destructuring`, `use_existing_destructuring` |
 | `error-reporting.md` | `crash_direct_firebase_call`, `crash_direct_sentry_call`, `crash_init_before_run_app`, `crash_custom_global_error_handler`, `avoid_run_zoned_guarded`, `crash_facade_public_api`, `crash_error_recursion`, `crash_sentry_send_default_pii`, `crash_sentry_capture_opt_in`, `crash_sentry_auth_token_in_source`, `crash_possible_pii` (keyword heuristic), `data_log_rethrow`, `destructive_failure_logged_before_reconcile` (name heuristic), runtime boundary for CI symbol upload, replay, performance/profile sampling, request bodies/headers, and user identity |
-| `extensions-utilities.md` | `ui_snackbar_boundary`, `datetime_now_requires_timezone_intent`, `ad_hoc_intl_format`, `inline_num_clamp`, `avoid_magic_literals`, `use_context_is_current_modal_route`, `dart_static_namespace`, `service_static_side_effect`, `fire_and_forget_missing_catch`, `use_unawaited_for_fire_and_forget_futures` |
+| `extensions/*.md` | `ui_snackbar_boundary`, `datetime_now_requires_timezone_intent`, `ad_hoc_intl_format`, `inline_num_clamp`, `avoid_magic_literals`, `use_context_is_current_modal_route`, `dart_static_namespace`, `service_static_side_effect`, `fire_and_forget_missing_catch`, `use_unawaited_for_fire_and_forget_futures` |
 | `flutter-optimizations.md` | `avoid_shrink_wrap`, `perf_listview_children`, `perf_build_work`, `a11y_text_scale_clamp`, `flutter_key_created_in_build`, `flutter_unique_or_global_key`, `flutter_opacity_widget`, `flutter_save_layer_filter`, `flutter_clip_save_layer`, `flutter_intrinsic_layout`, `flutter_animated_builder_child`, `flutter_widget_operator_equals`, `avoid_list_in_single_child_scroll_view`, `avoid_clip_rrect_container`, `use_dedicated_media_query_methods`, `dispose_fields` |
-| `freezed-sealed.md` | `use_sealed_freezed_classes`, `use_freezed_instead_of_immutable`, `freezed_one_class_per_file`, `freezed_missing_private_constructor`, `freezed_per_class_explicit_to_json`, `freezed_to_json_with_from_json`, `freezed_legacy_when_map`, `async_value_switch_over_when`, `arch_domain_json_annotation`, `cfg_explicit_to_json` |
-| `hive-persistence.md` | `hive_reserved_type_ids_missing`, `hive_duplicate_type_id`, `hive_duplicate_field_id`, `hive_type_on_freezed_class`, `hive_adapter_spec_domain_type`, `notifier_hive_access`, `hive_test_close_missing`, `avoid_unvalidated_persisted_map_cast`, runtime boundary for historical TypeId permanence |
+| `freezed-sealed.md` | `use_sealed_freezed_classes`, `use_freezed_instead_of_immutable`, `freezed_one_class_per_file`, `freezed_missing_private_constructor`, `freezed_per_class_explicit_to_json`, `freezed_to_json_with_from_json`, `freezed_legacy_when_map`, `async_value_switch_over_when`, `arch_domain_json_annotation`, `cfg_explicit_to_json`, `freezed_disable_map_when_required` |
+| `hive-persistence.md` | `hive_reserved_type_ids_missing`, `hive_duplicate_type_id`, `hive_duplicate_field_id`, `hive_type_on_freezed_class`, `hive_adapter_spec_domain_type`, `notifier_hive_access`, `hive_test_close_missing`, `avoid_unvalidated_persisted_map_cast`, `hive_field_no_vo_type`, `use_hive_ce_flutter_import`, runtime boundary for historical TypeId permanence |
 | `layout-diagnostics.md` | `avoid_shrink_wrap`, `avoid_shrink_wrap_in_lists`, `avoid_flexible_outside_flex`, `avoid_positioned_outside_stack`, `avoid_unbounded_list_in_column`, `avoid_unbounded_text_field_in_row`, `avoid_orientation_layout`, `use_dedicated_media_query_methods`, `prefer_spacing` limited to repeated uniform gaps, runtime boundary for device-type layout checks |
 | `localization.md` | `avoid_hardcoded_strings`, `l10n_context_direct_access`, `l10n_string_concatenation`, `l10n_notifier_localized_copy` |
 | `mixins.md` | `mixin_mixin_class`, `mixin_name_suffix`, `mixin_mutable_state` |
@@ -413,16 +328,15 @@ hover description and correction text.
 | `presentation-widgets.md` | `presentation_widget_navigation_forbidden`, `presentation_widget_controller_state`, `presentation_widget_infrastructure_dependency` |
 | `riverpod-codegen.md` | `avoid_legacy_riverpod_apis`, `riverpod_read_init_state`, `riverpod_service_locator`, `riverpod_manual_provider`, `riverpod_generated_provider_alias`, `riverpod_widget_ref_outside_widget`, `riverpod_consumer_state_derived_cache`, `riverpod_consumer_state_provider_subscription`, `riverpod_listen_manual_forbidden`, `riverpod_event_counter_signal_forbidden`, `service_provider_watch_dependency`, `riverpod_config_destructuring`, `riverpod_watch_no_select`, `riverpod_select_arrow_syntax`, `riverpod_mutation_experimental_warning`, `riverpod_mutation_top_level`, `riverpod_mutation_ref_read`, `riverpod_auto_dispose_keepalive_dependencies`, `riverpod_feature_notifier_keepalive`, `riverpod_keepalive_family`, `use_ref_invalidate`; Riverpod-owned dependency/scoping/provider-shape diagnostics stay with `riverpod_lint` |
 	| `services-and-singletons.md` | `service_singleton`, `service_static_side_effect`, `service_random_per_call`, `hidden_dependency_fallback`, `hidden_dependency_default_param`, `service_inline_concrete_dependency`, `service_provider_watch_dependency`, `fire_and_forget_missing_catch`, `use_unawaited_for_fire_and_forget_futures`, `fire_forget_in_tests`, `appwrite_blocking_function_execution_in_client` |
-| `state-management.md` | `use_ref_mounted_after_await`, `use_context_mounted_after_await`, `async_context_mounted_style`, `avoid_mounted_check_in_finally`, `avoid_sync_notifier_state_read`, `avoid_silent_repository_null_return`, `notifier_ensure_deps`, `notifier_watch_method`, `notifier_stored_ref_field`, `service_provider_watch_dependency`, `riverpod_event_counter_signal_forbidden`, `widget_awaits_notifier_result`, `widget_local_mutation_flag`, `state_empty_string_sentinel`, `state_bool_string_sentinel`, `state_broad_invalidation`, `state_freezed_nullable_error`, runtime boundary for source-of-truth freshness, `async_value_loader_before_value` |
+| `state-management-lifecycle.md`, `state-management/*.md` | `use_ref_mounted_after_await`, `use_context_mounted_after_await`, `async_context_mounted_style`, `avoid_mounted_check_in_finally`, `avoid_sync_notifier_state_read`, `avoid_silent_repository_null_return`, `notifier_ensure_deps`, `notifier_watch_method`, `notifier_stored_ref_field`, `service_provider_watch_dependency`, `riverpod_event_counter_signal_forbidden`, `widget_awaits_notifier_result`, `widget_local_mutation_flag`, `state_empty_string_sentinel`, `state_bool_string_sentinel`, `state_broad_invalidation`, `state_freezed_nullable_error`, runtime boundary for source-of-truth freshness, `async_value_loader_before_value` |
 | `testing.md` | `cfg_e2e_entrypoint`, `test_provider_container`, `test_uncontrolled_scope`, `test_create_container`, `test_mock_concrete`, `test_pump_and_settle`, `test_tap_at`, `test_inline_value_key`, `test_first_match_finder`, `test_notifier_override`, `test_text_label_selector`, runtime boundary for event-contract and cross-runtime drift proof |
+| `value-objects.md` | `vo_public_raw_constructor`, `domain_entity_primitive_factory`, `domain_raw_required_string`, `domain_unit_primitive`, `domain_custom_copy_with` |
 | `widget-previews.md` | `widget_preview_import_leak`, `widget_preview_platform_dependency` (dart:io, platform channels, Hive, Firebase, Dio, http; arbitrary native plugins are a runtime boundary), `widget_preview_screen` |
 
 ## Per-Code Skill Mapping
 
-These registered skill codes were missing from this document before the final
-sweep. Each row cites the skill reference that backs the rule, or records that
-the skill has no backing sentence. Codes below error severity are listed in
-`_nonErrorSkillDiagnostics` in `test/plugin_registration_test.dart`.
+Each row cites the skill reference that backs the rule, or records that the skill
+has no backing sentence.
 
 | Code | Skill reference | Backing text |
 | --- | --- | --- |
@@ -455,82 +369,39 @@ the skill has no backing sentence. Codes below error severity are listed in
 | `widget_top_level_function_boundary` | `performance.md`, `common-patterns.md` | Performance rule 7: NEVER declare top-level widget helpers |
 | `widget_try_catch_boundary` | `common-patterns.md` | Rule 14: no widget `try/catch` |
 
-## Added In This Pass
+## Other rule boundaries
 
-Dart-source drift parity:
+Text inside `debugPrint(...)` and `print(...)` calls never triggers a rule of the
+source scanner.
 
-- `arch_repository_generated_extends`
-- `riverpod_auto_dispose_keepalive_dependencies`
-- `riverpod_feature_notifier_keepalive`
-- `riverpod_select_arrow_syntax`
-- `riverpod_mutation_experimental_warning`
-- `riverpod_mutation_top_level`
-- `riverpod_mutation_ref_read`
-- `async_value_switch_over_when`
-- `state_freezed_nullable_error`
+Configuration, API and tests:
 
-Architecture/Freezed:
-
-- `arch_model_missing_to_entity`
-- `arch_model_extends_entity`
-- `arch_domain_json_annotation`
-- `freezed_missing_private_constructor`
-
-
-- `pop_fallback_helper_must_check_navigator_stack`
-- `router_impure_redirect`
-- `router_shell_tab_push`
-
-Flutter optimization:
-
-- `flutter_key_created_in_build`
-- `flutter_unique_or_global_key`
-- `flutter_opacity_widget`
-- `flutter_save_layer_filter`
-- `flutter_clip_save_layer`
-- `flutter_intrinsic_layout`
-- `flutter_animated_builder_child`
-- `flutter_widget_operator_equals`
-
-Hive/Crash/services:
-
-- `appwrite_blocking_function_execution_in_client`
-- `destructive_failure_logged_before_reconcile`
-- `storage_clear_preserves_migration_state`
-- `hive_reserved_type_ids_missing`
-- `hive_duplicate_type_id`
-- `hive_duplicate_field_id`
-- `hive_type_on_freezed_class`
-- `hive_adapter_spec_domain_type`
-- `notifier_hive_access`
-- `hive_test_close_missing`
-- `crash_direct_firebase_call`
-- `crash_init_before_run_app`
-- `fire_and_forget_missing_catch`
-- `use_unawaited_for_fire_and_forget_futures`
-- `service_static_side_effect`
-- `service_random_per_call`
-- `fire_forget_in_tests`
-
-Registry/test helper improvements:
-
+- `flutter_skill_project_config` reports the `cfg_*` codes. Canonical configs
+  require `always_declare_return_types`, `type_annotate_public_apis`,
+  `avoid_positional_boolean_parameters`,
+  `avoid_equals_and_hash_code_on_mutable_classes`, `avoid_returning_this`,
+  `avoid_setters_without_getters`, `prefer_mixin` and
+  `use_to_and_as_if_applicable`.
+- `prefer_type_over_var`, at error severity, requires an explicit type instead of
+  `var`; inferred `final` stays allowed.
+- `avoid_futureor_return_type`, `avoid_nullable_async_or_collection_return_type`
+  and `avoid_public_late_final_without_initializer` cover API safety that
+  upstream lints do not.
 - `avoid_unnecessary_else_after_control_flow` enforces flat guard-style control
-  flow after `return` / `throw` / `break` / `continue`, matching the skill's
-  critical rule and Effective Dart's preference for clear control flow.
+  flow after `return` / `throw` / `break` / `continue`.
 - `cfg_e2e_entrypoint` checks Flutter apps for `lib/main_dev.dart` with
   `enableFlutterDriverExtension()` before `runApp(...)`.
-- `test_keys.dart` is treated as a central key registry filename.
-- `test_first_match_finder` is narrower: `.first` only fires around finder
-  usage instead of arbitrary collection access.
-
-E2E and persistence boundaries:
-
+- `test_first_match_finder` reports `.first` only around finder usage.
 - `avoid_flutter_host_driver_imports` rejects direct and transitive Flutter UI,
   target-only driver, and app-package imports from `test_driver/` host files.
 - `avoid_unvalidated_persisted_map_cast` rejects direct typed-map casts in
   local persistence paths while allowing remote JSON decoding paths.
+- `widget_material_boundary` reports raw `Material`, `Ink` and `InkWell` outside
+  their owners.
+- `use_context_is_current_modal_route` keeps raw `ModalRoute` current-route
+  checks inside the context extension owner.
 
-Modal snapshot / state teardown (0.7.0) — `dialog_source_rules`:
+Modal snapshot and state teardown:
 
 - `dialog_widget_subscribes_to_mutable_provider` — dialog/sheet widgets must
   not `ref.watch` the same provider their button calls
@@ -556,7 +427,7 @@ Modal snapshot / state teardown (0.7.0) — `dialog_source_rules`:
   (and project `show*Dialog` / `show*Sheet` helpers) must pass `routeSettings`
   so the modal appears in observer/analytics logs.
 
-Runtime-bug surface (0.7.0) — `runtime_bug_source_rules`:
+Runtime bugs:
 
 - `sync_save_all_no_dirty_guard` — `.saveAll(... .map(Model.fromEntity)...)`
   in a sync push without a `changed.isEmpty` early-return rewrites the entire
@@ -645,23 +516,14 @@ Runtime-bug surface (0.7.0) — `runtime_bug_source_rules`:
   notifier or async work without a `Timer` / `Debouncer` in the file fires
   on every scroll tick.
 
-Source scanner change (0.7.0):
-
-- `SourceScannerSource` now blanks `debugPrint(...)` / `print(...)` call
-  bodies before any rule runs so identifiers buried inside log strings can
-  never trigger a downstream rule. Char positions are preserved so diagnostic
-  offsets stay aligned across blank zones.
-
 ## Deliberately Not Duplicated
 
-These belong to `riverpod_lint`, the analyzer, or generated-code diagnostics,
-so this plugin should not add duplicate reports:
+These belong to `riverpod_lint`, the analyzer, or generated-code diagnostics.
+`avoid_public_notifier_properties` and `avoid_ref_inside_state_dispose` are in
+both this plugin and `riverpod_lint`.
 
 - `prefer_contains` is already enabled by `package:flutter_lints/flutter.yaml`
   through `package:lints/recommended.yaml`.
-- `avoid_public_notifier_properties` and `avoid_ref_inside_state_dispose` are
-  owned by `riverpod_lint 3.1.9`. Verified against the
-  [Riverpod lint changelog](https://pub.dev/packages/riverpod_lint/changelog).
 - Missing `part` files or generated `.g.dart` wiring.
 - Riverpod generated provider dependency metadata and scoped-provider override
   diagnostics already owned by Riverpod tooling.
@@ -671,23 +533,6 @@ so this plugin should not add duplicate reports:
   only adds companion guidance for the `VoidCallback` fire-and-forget case
   where `unawaited(...)` is the intended fix, while reusable helpers should
   return `Future<void>` and let callers choose `await` or `unawaited(...)`.
-
-## Riverpod Package Compatibility
-
-The lint package uses the shared analyzer-14.4 family in its `pubspec.yaml`:
-
-- `analyzer 14.4.0`
-- `analyzer_plugin 0.14.17`
-- `analysis_server_plugin 0.3.23`
-- `analyzer_testing 0.4.2`
-- `riverpod_lint 3.1.9` in a Dart 3.13 consuming app's top-level `plugins:` block
-
-The real analysis-server smoke test resolves both plugins together and checks
-that diagnostics are emitted without `server.pluginError`. The analyzer-14.4
-family is the shared package contract. The Flutter generator family remains
-separate because its build process resolves analyzer 12.x for code generation.
-Version truth lives in the Flutter skill's
-`references/core-stack.md`.
 
 ## Runtime Proof Boundaries
 
@@ -703,19 +548,11 @@ prove the behavior by itself:
 - Hive TypeId/HiveField permanence across git history or released versions.
 - Crashlytics symbol upload in CI.
 - Accessibility outcomes such as contrast, 48x48 tap targets, and screen reader quality.
-
-The former context-sensitive review bucket is now represented by either an
-analyzer-backed diagnostic or this runtime-proof boundary:
-
 - Prop drilling is covered by `riverpod_watch_no_select` and
   `atomic_provider_access`; legitimate data-only children remain a review proof.
 - Dual persistence ownership is recorded as a review proof because it needs
   feature-level state ownership knowledge across files and storage backends.
-- Source-of-truth refresh is recorded as runtime proof because only the backend
-  read path can prove freshness.
 - Debounce usage is covered by skill review and tests; the user-visible duration
   still depends on feature UX.
-- `GlobalKey`/`UniqueKey`, `Opacity`, `Intrinsic*`, filter widgets, and
-  widget equality have analyzer diagnostics in `flutter_optimization_source_rules`.
 - Widget promotion to `core/widgets/` remains a review proof because it depends
   on cross-feature reuse intent, not only local syntax.

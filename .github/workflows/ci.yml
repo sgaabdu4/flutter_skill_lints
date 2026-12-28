@@ -1,4 +1,4 @@
-# Written by `hard-eng install`, sha256:6a437d7276c9f535. Keep your own jobs in another file.
+# Written by `hard-eng install`, sha256:f159bbd5552fec15. Keep your own jobs in another file.
 name: ci
 
 on:
@@ -62,7 +62,7 @@ jobs:
       - name: Say which part is covered
         id: stage
         env:
-          BASE_BRANCH: "main"
+          BASE_BRANCH: ${{ github.ref_name }}
           BEFORE: ${{ github.event.before }}
           GITHUB_TOKEN: ${{ github.token }}
         run: .he/hard-eng stage --root . --base "$BEFORE" --base-branch "$BASE_BRANCH" --keep "$RUNNER_TEMP/stage-replies"
@@ -85,7 +85,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # A machine of your own can keep this folder between jobs. Then nothing loads the store.
+      # A machine of your own can keep this folder between jobs. Then nothing loads or fills the store:
+      # sending the tools over a home line can take longer than this job has.
       - name: See what this machine keeps
         id: machine
         run: |
@@ -95,9 +96,12 @@ jobs:
           elif [ -d "$data" ]; then
             echo "tools=empty" >> "$GITHUB_OUTPUT"
           fi
+          if [ -n "$(find "$data/advisories" -name '*.json' -mmin -1200 2>/dev/null)" ]; then
+            echo "faults=kept" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: tools
-        if: steps.machine.outputs.tools != 'kept'
+        if: steps.machine.outputs.tools == ''
         with:
           path: |
             ~/.local/share/hard-eng/programs
@@ -108,6 +112,21 @@ jobs:
       - name: Install the pinned tools
         if: steps.tools.outputs.cache-hit != 'true' || steps.machine.outputs.tools != ''
         run: .he/hard-eng tools install
+      - name: Name the day
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: faults
+        if: steps.machine.outputs.tools == ''
+        with:
+          path: ~/.local/share/hard-eng/advisories
+          key: advisories-${{ runner.os }}-${{ steps.day.outputs.day }}
+          lookup-only: true
+      - name: Fetch the fault list of the day
+        if: steps.machine.outputs.faults != 'kept' && (steps.faults.outputs.cache-hit != 'true' || steps.machine.outputs.tools != '')
+        run: |
+          .he/hard-eng tools install osv-scanner
+          .he/hard-eng packages refresh --base HEAD
 
   check:
     name: check
@@ -132,8 +151,11 @@ jobs:
           elif [ -d "$data" ]; then
             echo "tools=empty" >> "$GITHUB_OUTPUT"
           fi
+          if [ -n "$(find "$data/advisories" -name '*.json' -mmin -1200 2>/dev/null)" ]; then
+            echo "faults=kept" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.machine.outputs.tools != 'kept'
+        if: steps.machine.outputs.tools == ''
         with:
           path: |
             ~/.local/share/hard-eng/programs
@@ -170,7 +192,7 @@ jobs:
         id: day
         run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: github.job == 'check' # verify reads no fault list.
+        if: github.job == 'check' && steps.machine.outputs.tools == '' # verify reads no fault list.
         with:
           path: ~/.local/share/hard-eng/advisories
           key: advisories-${{ runner.os }}-${{ steps.day.outputs.day }}

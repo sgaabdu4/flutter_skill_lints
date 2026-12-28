@@ -24,12 +24,13 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Monitor|PowerShell|AskUserQuestion|Artifact",
+        "matcher": "Bash|Monitor|PowerShell|AskUserQuestion|Artifact|Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.he/hard-eng\" hook",
-            "timeout": 10
+            "timeout": 120,
+            "onFailure": "block"
           }
         ]
       }
